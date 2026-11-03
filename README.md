@@ -1,18 +1,33 @@
 # Modules Dolibarr
 
-Dépôt regroupant les modules Dolibarr personnalisés, chaque module étant conservé dans son propre répertoire.
+Dépôt de référence des modules Dolibarr personnalisés de l'association Press Start Retro Gaming. Chaque module est indépendant et son répertoire contient ses sources complètes.
 
-## Modules prévus
+## Modules
 
-| Module | Répertoire | Version de référence | Fonction |
-| --- | --- | --- | --- |
-| Statistiques bancaires | `statistiquesbancaires/` | 0.3.2 | Graphiques de recettes/dépenses par catégorie, comparaison annuelle, export CSV |
-| Catégorisation groupée | `bankbulkcategory/` | 0.3.2 | Affectation groupée de catégories aux écritures et traitement des écritures sans catégorie |
+| Module | Sources et documentation | Version de référence |
+| --- | --- | --- |
+| Statistiques bancaires | [statistiquesbancaires/](statistiquesbancaires/) : indicateurs annuels, catégories, comparaison annuelle, graphiques mensuels et export CSV | 0.3.2 avec correctif d'alignement des filtres |
+| Catégorisation groupée | [bankbulkcategory/](bankbulkcategory/) : affectation groupée et traitement des écritures sans catégorie | 0.3.2 avec correctif du menu |
 
 ## Installation
 
-Une fois les sources présentes, chaque répertoire correspond à un module externe Dolibarr. Pour préparer un ZIP installable, archiver le répertoire complet en conservant son nom comme racine de l'archive.
+Version cible : **Dolibarr 22.0.2**, hébergement DoliAsso. Les modules utilisent les catégories natives des écritures bancaires et ne modifient pas le cœur de Dolibarr.
 
-Version cible : **Dolibarr 22.0.2**.
+1. Consulter le README du module et sauvegarder l'installation et les données.
+2. Copier son répertoire complet dans `htdocs/custom/`, ou créer un ZIP en conservant ce répertoire comme unique racine, puis utiliser **Configuration → Modules/Applications → Déployer/installer un module externe**.
+3. Activer le module et vérifier les droits Banque/Caisse et Catégories décrits dans sa documentation.
+4. Tester sur un petit périmètre avant utilisation courante.
 
-Les modules sont indépendants et ne nécessitent pas de modification du cœur de Dolibarr.
+Pour une mise à jour, suivre les précautions du README du module, notamment le remplacement des fichiers avant désactivation des anciennes versions de BankBulkCategory et la réactivation nécessaire aux changements de menu.
+
+## Référence des sources
+
+Sources initiales : `module_statistiquesbancaires-0.3.2-alignement.zip` et `module_bankbulkcategory-0.3.2-menu-corrige.zip`. Le propriétaire a confirmé la provenance des dossiers locaux utilisés pour cette publication ; les ZIP originaux ne sont pas conservés ici.
+
+Le correctif CSS de Statistiques bancaires centre les cases des filtres par rapport aux boutons, sans modification des calculs ni des graphiques. Après remplacement des fichiers, actualiser le navigateur sans cache.
+
+Pour les prochaines évolutions, partir de la dernière version du dépôt, préserver les fonctionnalités validées, effectuer les contrôles pertinents et documenter les changements. Une évolution fonctionnelle doit faire évoluer le numéro de version.
+
+Les vérifications de syntaxe et de structure ne remplacent pas un essai sur Dolibarr/DoliAsso. Consulter les limites et les vérifications historiques dans le README de chaque module.
+
+Licence déclarée dans les sources : **GPL-3.0-or-later**.

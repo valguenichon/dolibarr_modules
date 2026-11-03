@@ -1,0 +1,67 @@
+<?php
+/*
+ * Hook sur la liste native /compta/bank/bankentries_list.php.
+ * Aucun fichier Dolibarr modifié ; le hook n'affiche pas de champ en réconciliation.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+class ActionsBankBulkCategory
+{
+    public $db;
+    public $resprints = '';
+    public $results = array();
+    public $errors = array();
+
+    public function __construct($db)
+    {
+        $this->db = $db;
+    }
+
+    public function printFieldPreListTitle($parameters, &$object, &$action, $hookmanager)
+    {
+        global $user;
+        $this->resprints = '';
+        if (!isModEnabled('bankbulkcategory') || !isModEnabled('category')) return 0;
+        if (!$user->hasRight('banque', 'modifier') || !$user->hasRight('categorie', 'lire')) return 0;
+        // Ne pas empiéter sur les cases à cocher natives de rapprochement.
+        if (in_array((string) $action, array('reconcile', 'confirm_deleteonreconcile', 'addline', 'delete', 'confirm_delete'), true)) return 0;
+
+        require_once DOL_DOCUMENT_ROOT.'/categories/class/categorie.class.php';
+        $sql = 'SELECT c.rowid, c.label FROM '.MAIN_DB_PREFIX.'categorie AS c';
+        $sql .= ' WHERE c.type = 8 AND c.entity IN ('.getEntity('category').')'; // Categorie::TYPE_BANK_LINE = 8 en Dolibarr 22.
+        $sql .= ' ORDER BY c.label ASC';
+        $rs = $this->db->query($sql);
+        if (!$rs) {
+            $this->errors[] = 'Impossible de récupérer les catégories des écritures bancaires.';
+            return -1;
+        }
+
+        $opts = '<option value="">— Choisir une catégorie —</option>';
+        $count = 0;
+        while ($row = $this->db->fetch_object($rs)) {
+            $opts .= '<option value="'.((int) $row->rowid).'">'.dol_escape_htmltag($row->label).'</option>';
+            $count++;
+        }
+        if (!$count) {
+            $opts = '<option value="">Aucune catégorie bancaire disponible</option>';
+        }
+
+        $endpoint = dol_buildpath('/bankbulkcategory/assign.php', 1);
+        $js = dol_buildpath('/bankbulkcategory/js/selection.js', 1);
+        $left = getDolGlobalString('MAIN_CHECKBOX_LEFT_COLUMN') ? '1' : '0';
+
+        $this->resprints = '<div id="bcb-toolbar" class="divsearchfield"'
+            .' data-endpoint="'.dol_escape_htmltag($endpoint).'"'
+            .' data-token="'.dol_escape_htmltag(newToken()).'"'
+            .' data-selection-left="'.$left.'" style="width:100%; margin-top:8px; display:none; align-items:center; flex-wrap:wrap; gap:9px;">'
+            .'<strong>Catégorisation groupée</strong>'
+            .'<span id="bcb-count" class="opacitymedium" aria-live="polite">0 écriture sélectionnée</span>'
+            .'<label for="bcb-category">Catégorie :</label>'
+            .'<select class="flat minwidth200" id="bcb-category"'.(!$count ? ' disabled' : '').'>'.$opts.'</select>'
+            .'<button type="button" id="bcb-apply" class="button" disabled>Affecter la catégorie</button>'
+            .'<span class="opacitymedium" style="font-size:.9em">Sélection sur la page affichée ; les catégories existantes sont conservées.</span>'
+            .'</div>'
+            .'<script nonce="'.dol_escape_htmltag(getNonce()).'" src="'.dol_escape_htmltag($js).'"></script>';
+        return 0;
+    }
+}

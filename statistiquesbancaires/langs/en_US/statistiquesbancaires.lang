@@ -1,0 +1,4 @@
+ModuleStatistiquesBancairesName=Bank statistics
+ModuleStatistiquesBancairesDesc=Yearly bank income and expenses by bank transaction categories
+SBMenu=Bank statistics
+SBStatistics=Statistics
