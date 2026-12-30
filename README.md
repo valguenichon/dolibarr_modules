@@ -6,7 +6,7 @@ Dépôt de référence des modules Dolibarr personnalisés de l'association Pres
 
 | Module | Sources et documentation | Version de référence |
 | --- | --- | --- |
-| Statistiques bancaires | [statistiquesbancaires/](statistiquesbancaires/) : indicateurs annuels, catégories, comparaison annuelle, graphiques mensuels, exclusions temporaires ou mémorisées et export CSV | [0.4.1 · ZIP](https://github.com/valguenichon/dolibarr_modules/releases/download/statistiquesbancaires-v0.4.1/module_statistiquesbancaires-0.4.1.zip) |
+| Statistiques bancaires | [statistiquesbancaires/](statistiquesbancaires/) : indicateurs annuels, catégories, comparaison annuelle, graphiques mensuels, exclusions temporaires ou mémorisées et export CSV | [0.4.2 · ZIP](https://github.com/valguenichon/dolibarr_modules/releases/download/statistiquesbancaires-v0.4.2/module_statistiquesbancaires-0.4.2.zip) |
 | Catégorisation groupée | [bankbulkcategory/](bankbulkcategory/) : ajout ou remplacement en lot, correction des écritures sans catégorie ou à catégories multiples et protection de la fiche bancaire | [0.4.1 · ZIP](https://github.com/valguenichon/dolibarr_modules/releases/download/bankbulkcategory-v0.4.1/module_bankbulkcategory-0.4.1.zip) |
 
 ## Installation
