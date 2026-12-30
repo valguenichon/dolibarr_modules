@@ -96,7 +96,10 @@ if (GETPOSTINT('filtered') === 1) {
     $values = GETPOST('exclude', 'array');
     $excluded = array_intersect_key($options, array_flip(array_filter((array) $values, 'is_scalar')));
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$export && GETPOST('action', 'aZ09') === 'saveexclusions') {
+$preferenceAction = $_SERVER['REQUEST_METHOD'] === 'POST' && !$export ? GETPOST('action', 'aZ09') : '';
+if ($preferenceAction === 'restoreexclusions') $excluded = $saved;
+if ($preferenceAction === 'saveexclusions' || $preferenceAction === 'clearexclusions') {
+    if ($preferenceAction === 'clearexclusions') $excluded = array();
     require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
     $value = implode(',', array_keys($excluded));
     if (dol_set_user_param($db, $conf, $user, array($prefKey => $value)) > 0) {
@@ -213,7 +216,7 @@ if ($export && !$mixedCurrencies) {
 $title = 'Statistiques bancaires';
 llxHeader('', $title);
 $linkCss = dol_buildpath('/statistiquesbancaires/css/bankstats.css', 1);
-echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.4.0').'">';
+echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.4.1').'">';
 echo load_fiche_titre($title, '', 'chart-bar');
 echo '<div class="bsm-wrapper">';
 
@@ -258,21 +261,24 @@ for ($y = $lastYear; $y >= $firstYear; $y--) {
 }
 echo '</select></label>';
 echo '<label class="bsm-check"><input type="checkbox" name="transfers" value="1"'.($includeTransfers ? ' checked' : '').'> Inclure les virements internes</label>';
-echo '<button type="submit" class="button">Actualiser</button>';
+echo '<button type="submit" hidden aria-hidden="true"></button><noscript><button type="submit" class="button">Actualiser</button></noscript>';
+echo '<input type="hidden" name="panelopen" value="1">';
+echo '<input type="hidden" name="choiceoffset" value="'.max(0, (int) GETPOSTINT('choiceoffset')).'">';
 if (!$mixedCurrencies) {
     // Bouton du même formulaire : exporter les filtres courants, sans risque d'URL obsolète.
     echo '<button class="button bsm-download" type="submit" name="export" value="csv">Exporter le CSV</button>';
 }
-echo '<details class="bsm-exclusions"><summary>Catégories à exclure ('.count($excluded).')</summary>';
+echo '<details class="bsm-exclusions"'.(GETPOSTINT('panelopen') ? ' open' : '').'><summary>Catégories à exclure ('.count($excluded).')</summary>';
 echo '<p>Cochez les catégories à retirer des deux années et du CSV. Pour une écriture répartie, seule la part exclue est retirée.</p>';
 echo '<div class="bsm-choices">';
 foreach ($options as $key => $label) {
     echo '<label><input type="checkbox" name="exclude[]" value="'.bsm_h($key).'"'.(isset($excluded[$key]) ? ' checked' : '').'> '.bsm_h($label).'</label>';
 }
 echo '</div><div class="bsm-actions">';
-echo '<button type="button" class="button" id="bsm-clear">Tout décocher</button>';
+echo '<button type="submit" class="button" name="action" value="restoreexclusions">Revenir aux exclusions mémorisées</button>';
 echo '<button type="submit" class="button" name="action" value="saveexclusions">Mémoriser pour mon compte</button>';
-echo '</div><p>Actualiser applique vos choix à cette vue. Pour effacer vos préférences, décochez tout puis mémorisez.</p></details>';
+echo '<button type="submit" class="button" name="action" value="clearexclusions">Réinitialisation totale des exclusions</button>';
+echo '</div><p>Les filtres s’appliquent automatiquement. La réinitialisation totale efface aussi les exclusions mémorisées pour votre compte.</p></details>';
 echo '</form>';
 if ($excluded || $saved) {
     echo '<p class="bsm-warning"><strong>Exclusions '.($excluded === $saved ? 'mémorisées' : 'temporaires').' :</strong> '
@@ -284,7 +290,42 @@ if ($excluded || $saved) {
     echo '</p>';
 }
 if ($sameYearAdjusted && !$uncategorizedView) echo '<p class="bsm-warning">La comparaison nécessite deux années différentes. L’année comparée a été réglée sur '.(int) $compareYear.'.</p>';
-echo '<script nonce="'.bsm_h(getNonce()).'">(function(){"use strict";document.getElementById("bsm-clear").addEventListener("click",function(){document.querySelectorAll(".bsm-choices input").forEach(function(c){c.checked=false;});});var box=document.getElementById("bsm-compare"),year=document.getElementById("bsm-compare-year"),select=document.getElementById("bsm-compare-select");if(!box||!year)return;function toggle(){year.hidden=!box.checked;if(select)select.disabled=!box.checked;}box.addEventListener("change",toggle);toggle();})();</script>';
+echo '<script nonce="'.bsm_h(getNonce()).'">';
+echo <<<'JS'
+(function () {
+    'use strict';
+    const form = document.querySelector('.bsm-wrapper .bsm-filters');
+    const panel = form.querySelector('details');
+    const choices = panel.querySelector('.bsm-choices');
+    const compare = form.elements.compare;
+    const year = form.elements.compare_year;
+    let timer;
+    function toggleYear() {
+        year.disabled = !compare.checked;
+        year.parentElement.hidden = year.disabled;
+    }
+    function rememberPanel() {
+        clearTimeout(timer);
+        form.elements.panelopen.value = panel.open ? '1' : '0';
+        form.elements.choiceoffset.value = Math.round(choices.scrollTop);
+    }
+    toggleYear();
+    choices.scrollTop = Number(form.elements.choiceoffset.value);
+    form.addEventListener('submit', rememberPanel);
+    function scheduleRefresh(event) {
+        if (!event.target.matches('select, input[type="checkbox"]')) return;
+        toggleYear();
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            rememberPanel();
+            form.submit();
+        }, 350);
+    }
+    if (window.jQuery) window.jQuery(form).on('change', scheduleRefresh);
+    else form.addEventListener('change', scheduleRefresh);
+})();
+JS;
+echo '</script>';
 
 if (!$mixedCurrencies) {
     if ($uncategorizedView) {
