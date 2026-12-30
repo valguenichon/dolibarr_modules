@@ -25,7 +25,7 @@ class modStatistiquesBancaires extends DolibarrModules
         $this->name = 'StatistiquesBancaires';
         $this->description = 'Graphiques annuels des recettes et dépenses par catégorie des écritures bancaires.';
         $this->descriptionlong = 'Tableau de bord bancaire en lecture seule, avec ventilation par catégorie, exclusion des virements internes et export CSV.';
-        $this->version = '0.4.1';
+        $this->version = '0.4.2';
         $this->const_name = 'MAIN_MODULE_STATISTIQUESBANCAIRES';
         $this->picto = 'chart-bar';
         $this->module_parts = array();

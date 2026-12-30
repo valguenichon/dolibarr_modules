@@ -1,13 +1,13 @@
-# Statistiques bancaires pour Dolibarr — version 0.4.1
+# Statistiques bancaires pour Dolibarr — version 0.4.2
 
 Extension expérimentale, dédiée à Dolibarr 22.x, conçue pour un hébergement de type DoliAsso. **Aucun accès réel à une instance Dolibarr 22.0.2/DoliAsso n'a été utilisé pour les tests.**
 
-## 0.4.1 — Exclusions de catégories (issue #2)
+## 0.4.2 — Exclusions de catégories (issue #2)
 
-Installer module_statistiquesbancaires-0.4.1.zip via Configuration → Modules/Applications → Déployer/installer un module externe. Recharger sans cache. Pas de nouvelle table, de modification des écritures ou de réactivation nécessaire depuis 0.3.2.
+Installer module_statistiquesbancaires-0.4.2.zip via Configuration → Modules/Applications → Déployer/installer un module externe. Recharger sans cache. Pas de nouvelle table, de modification des écritures ou de réactivation nécessaire depuis 0.3.2.
 
-- Déplier « Catégories à exclure », cocher une ou plusieurs catégories, éventuellement « Non classé ». Les changements de catégorie, année, compte, comparaison et virements actualisent la vue automatiquement avec JavaScript. Le panneau conserve son ouverture et sa position. Une nouvelle ouverture depuis le menu reprend les préférences enregistrées.
-- « Mémoriser pour mon compte » enregistre uniquement les exclusions pour cet utilisateur et cette entité dans les préférences Dolibarr. « Revenir aux exclusions mémorisées » annule les choix temporaires. « Réinitialisation totale des exclusions » efface aussi les préférences enregistrées. Les deux actions conservent les autres filtres. Un autre choix temporaire ne remplace pas les préférences.
+- Déplier « Catégories à exclure », cocher une ou plusieurs catégories, éventuellement « Non classé ». Les changements de catégorie, année, compte, comparaison et virements actualisent la vue automatiquement avec JavaScript. Une pastille bleue indique le nombre d’exclusions actives. Son infobulle liste les catégories et précise si la sélection est mémorisée. Le panneau conserve son ouverture et sa position. Une nouvelle ouverture depuis le menu reprend les préférences enregistrées.
+- « Mémoriser » enregistre uniquement les exclusions pour cet utilisateur et cette entité dans les préférences Dolibarr. « Rétablir » annule les choix temporaires. « Tout effacer » efface aussi les préférences enregistrées. Les deux actions conservent les autres filtres. Un autre choix temporaire ne remplace pas les préférences.
 - Les mêmes exclusions s’appliquent aux indicateurs, graphiques, tableaux, détails et CSV des deux années. Exporter le CSV utilise la sélection du formulaire sans l’enregistrer.
 - Une écriture reste comptée une seule fois si elle conserve au moins une catégorie. La répartition en centimes est faite avant exclusion. Par exemple, exclure une des deux catégories d’une dépense de 80 € laisse 40 € dans le bilan filtré. Les soldes filtrés ne correspondent donc plus nécessairement au relevé complet.
 

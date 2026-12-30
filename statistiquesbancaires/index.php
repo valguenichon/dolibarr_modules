@@ -216,7 +216,7 @@ if ($export && !$mixedCurrencies) {
 $title = 'Statistiques bancaires';
 llxHeader('', $title);
 $linkCss = dol_buildpath('/statistiquesbancaires/css/bankstats.css', 1);
-echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.4.1').'">';
+echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.4.2').'">';
 echo load_fiche_titre($title, '', 'chart-bar');
 echo '<div class="bsm-wrapper">';
 
@@ -268,27 +268,21 @@ if (!$mixedCurrencies) {
     // Bouton du même formulaire : exporter les filtres courants, sans risque d'URL obsolète.
     echo '<button class="button bsm-download" type="submit" name="export" value="csv">Exporter le CSV</button>';
 }
-echo '<details class="bsm-exclusions"'.(GETPOSTINT('panelopen') ? ' open' : '').'><summary>Catégories à exclure ('.count($excluded).')</summary>';
-echo '<p>Cochez les catégories à retirer des deux années et du CSV. Pour une écriture répartie, seule la part exclue est retirée.</p>';
+echo '<details class="bsm-exclusions"'.(GETPOSTINT('panelopen') ? ' open' : '').'><summary>Catégories à exclure';
+if ($excluded) {
+    $hint = ($excluded === $saved ? 'Mémorisées : ' : 'Temporaires : ').implode(', ', $excluded);
+    echo ' <span class="bsm-badge" title="'.bsm_h($hint).'">'.count($excluded).'</span>';
+}
+echo '</summary>';
 echo '<div class="bsm-choices">';
 foreach ($options as $key => $label) {
     echo '<label><input type="checkbox" name="exclude[]" value="'.bsm_h($key).'"'.(isset($excluded[$key]) ? ' checked' : '').'> '.bsm_h($label).'</label>';
 }
 echo '</div><div class="bsm-actions">';
-echo '<button type="submit" class="button" name="action" value="restoreexclusions">Revenir aux exclusions mémorisées</button>';
-echo '<button type="submit" class="button" name="action" value="saveexclusions">Mémoriser pour mon compte</button>';
-echo '<button type="submit" class="button" name="action" value="clearexclusions">Réinitialisation totale des exclusions</button>';
-echo '</div><p>Les filtres s’appliquent automatiquement. La réinitialisation totale efface aussi les exclusions mémorisées pour votre compte.</p></details>';
-echo '</form>';
-if ($excluded || $saved) {
-    echo '<p class="bsm-warning"><strong>Exclusions '.($excluded === $saved ? 'mémorisées' : 'temporaires').' :</strong> '
-        .($excluded ? bsm_h(implode(', ', $excluded)) : 'aucune').'.';
-    if ($excluded !== $saved) {
-        $restore = array_diff_key($filterParams, $exclusionParams);
-        echo ' <a href="'.bsm_h($baseUrl.'?'.http_build_query($restore)).'">Rétablir mes préférences</a>';
-    }
-    echo '</p>';
-}
+echo '<button type="submit" name="action" value="saveexclusions" title="Mémoriser les exclusions pour mon compte">Mémoriser</button>';
+echo '<button type="submit" name="action" value="restoreexclusions" title="Revenir aux exclusions mémorisées">Rétablir</button>';
+echo '<button type="submit" name="action" value="clearexclusions" title="Effacer les exclusions actuelles et mémorisées" aria-label="Tout effacer, y compris les exclusions mémorisées">Tout effacer</button>';
+echo '</div></details></form>';
 if ($sameYearAdjusted && !$uncategorizedView) echo '<p class="bsm-warning">La comparaison nécessite deux années différentes. L’année comparée a été réglée sur '.(int) $compareYear.'.</p>';
 echo '<script nonce="'.bsm_h(getNonce()).'">';
 echo <<<'JS'
