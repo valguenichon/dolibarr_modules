@@ -1,0 +1,23 @@
+# Rapproassist 0.19.0
+
+- Pour les opérations sans candidat, proposition en un clic à partir des 12 mois précédents du compte. Chaque champ proposé doit faire consensus parmi les lignes rapprochées au même nom normalisé et de même sens. Le mode et la catégorie doivent être disponibles et non renseignés.
+- Lecture des montants entiers en euros écrits en lettres après les chiffres, et des entiers après certains intitulés de total. Les montants des différentes pages permettent de proposer la même pièce à plusieurs lignes.
+
+# Rapproassist 0.18.2
+
+- Ouverture directe du sélecteur Google si DoliDrive Connect annonce la prise en charge de directPicker (0.8.0). La 0.7.0 conserve le parcours avec confirmation intermédiaire.
+- Suspension de l’analyse à l’ouverture du sélecteur. Une annulation ou un refus conserve les pièces déjà sélectionnées. Les modifications du brouillon sont enregistrées avant l’ouverture.
+
+# Rapproassist 0.18.1
+
+- Correction du contraste du bouton « Importer depuis Google Drive » dans les thèmes Dolibarr et libellé de secours si la traduction est vide. Même présentation après actualisation de la connexion.
+
+# Rapproassist 0.18.0
+
+- Intégration facultative de DoliDrive Connect via son API interne v1. Réglage par entité, désactivé par défaut. La disponibilité suppose la validation de la configuration et les droits individuels.
+- Suppression du client OAuth Google historique et de la recherche dans un dossier mémorisé. L’ancienne constante RAPPROASSIST_GOOGLE_CLIENT_ID et les anciennes données du brouillon sont conservées et ignorées. Aucune migration des autorisations Google.
+- Sélection multiple de justificatifs Drive, ajout au même titre que les fichiers locaux et les ZIP, gestion de l’annulation, des limites cumulées et des doublons par contenu.
+- Protection des relevés locaux et des brouillons en attente. Un PDF fourni par Drive ne peut pas être reclassé automatiquement comme relevé.
+- Conservation de la validation bancaire et de la clôture de la version 0.17.0.
+
+Voir GOOGLE-DRIVE.md pour l’installation et la recette.
