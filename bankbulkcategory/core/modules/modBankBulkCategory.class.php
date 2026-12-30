@@ -18,8 +18,8 @@ class modBankBulkCategory extends DolibarrModules
         $this->module_position = '100';
         $this->name = 'BankBulkCategory';
         $this->description = 'Affectation d\'une catégorie à plusieurs écritures depuis la liste bancaire.';
-        $this->descriptionlong = 'Extension de la liste native des écritures et page de catégorisation des écritures non catégorisées.';
-        $this->version = '0.3.2';
+        $this->descriptionlong = 'Extension de la liste native des écritures et page de catégorisation des écritures sans catégorie ou à catégories multiples.';
+        $this->version = '0.4.0';
         $this->const_name = 'MAIN_MODULE_BANKBULKCATEGORY';
         $this->picto = 'category';
         $this->module_parts = array(
@@ -38,7 +38,7 @@ class modBankBulkCategory extends DolibarrModules
         $this->boxes = array();
         $this->rights = array();
         // Attempt to register under the native Bank/Cash section. Some menu handlers
-        // cannot attach to built-in PHP entries; js/menu-031.js provides a fallback.
+        // cannot attach to built-in PHP entries; js/menu-032.js provides a fallback.
         $this->menu = array();
         $this->menu[0] = array(
             'fk_menu' => 'fk_mainmenu=bank,fk_leftmenu=bank',

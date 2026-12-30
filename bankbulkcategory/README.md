@@ -1,6 +1,17 @@
-# Catégorisation groupée des écritures bancaires — v0.3.2
+# Catégorisation groupée des écritures bancaires — v0.4.0
 
 Module autonome pour **Dolibarr 22.0.2**. Il est indépendant du module « Statistiques bancaires ».
+
+## Version de test 0.4.0 — issue #1
+
+Installer module_bankbulkcategory-0.4.0.zip via Configuration → Modules/Applications → Déployer/installer un module externe. Sauvegarder la base avant les essais, désactiver et réactiver le module après remplacement puis actualiser sans cache. Aucune migration.
+
+- Liste native : cocher des lignes, choisir une catégorie puis Ajouter (par défaut) ou Remplacer toutes les catégories. Vérifier Avant et Après. Ajouter conserve les autres liens et ignore les doublons. Remplacer conserve uniquement la cible, même si elle était déjà présente.
+- Banques | Caisses → Catégories à vérifier : choisir Sans catégorie ou À catégories multiples puis Filtrer. Les écritures avec une seule catégorie sont exclues. Corriger individuellement ou préremplir la sélection. En vue multiple, chaque choix remplace les catégories actuelles par une seule. Laisser « Ne rien modifier » pour les répartitions volontaires.
+- Confirmation obligatoire, contrôle des liens sous transaction et annulation du lot en cas de conflit. Désactiver le module ne restaure pas les anciens liens.
+- Essai conseillé sur une ligne A : ajouter B, répéter pour vérifier l’absence de doublon, contrôler A et B dans la vue multiple, puis conserver A. Contrôler aussi une ligne sans catégorie et une annulation.
+
+## Historique des versions précédentes
 
 ## Ajustement du menu — v0.3.2 (même numéro de version)
 

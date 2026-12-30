@@ -1,6 +1,6 @@
 <?php
 /*
- * Affichage d'une confirmation puis ajout idempotent d'une catégorie
+ * Affichage d'une confirmation puis ajout ou remplacement d'une catégorie
  * aux écritures bancaires sélectionnées. Aucune modification des montants.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -36,16 +36,7 @@ function bcb_safe_return($input)
     return $fallback.(count($query) ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
 }
 
-/** Vérifie droits d'entité et catégorie type écriture bancaire (ID 8 en Dolibarr 22). */
-function bcb_category($db, $categoryid)
-{
-    if ($categoryid < 1) return null;
-    $sql = 'SELECT c.rowid, c.label FROM '.MAIN_DB_PREFIX.'categorie AS c';
-    $sql .= ' WHERE c.rowid = '.((int) $categoryid).' AND c.type = 8';
-    $sql .= ' AND c.entity IN ('.getEntity('category').')';
-    $r = $db->query($sql);
-    return $r ? $db->fetch_object($r) : null;
-}
+require_once __DIR__.'/categories.lib.php';
 
 /** Vérifie toutes les écritures, en respectant les entités des comptes bancaires. */
 function bcb_lines($db, $ids)
@@ -64,24 +55,10 @@ function bcb_lines($db, $ids)
     return $rows;
 }
 
-/** Catégorie déjà liée aux écritures : aucun doublon créé. */
-function bcb_existing($db, $ids, $categoryid)
-{
-    if (!count($ids)) return array();
-    $sql = 'SELECT lineid FROM '.MAIN_DB_PREFIX.'category_bankline';
-    $sql .= ' WHERE fk_categ = '.((int) $categoryid);
-    $sql .= ' AND lineid IN ('.implode(',', array_map('intval', $ids)).')';
-    $r = $db->query($sql);
-    if (!$r) return false;
-    $existing = array();
-    while ($row = $db->fetch_object($r)) $existing[(int) $row->lineid] = true;
-    return $existing;
-}
-
 $error = '';
 $category = null;
 $lines = array();
-$existing = array();
+$mode = GETPOST('bcbmode', 'alpha') ?: 'add';
 $back = DOL_URL_ROOT.'/compta/bank/bankentries_list.php';
 $pending = null;
 
@@ -93,64 +70,36 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $ids = array_values(array_unique(array_filter(array_map('intval', $raw), function ($id) { return $id > 0; })));
     $categoryid = GETPOSTINT('categoryid');
     $back = bcb_safe_return(GETPOST('returnto', 'alpha'));
-    if (!count($ids) || count($ids) > $maxRows) {
+    if (!in_array($mode, array('add', 'replace'), true) || !count($ids) || count($ids) > $maxRows) {
         $error = 'Sélection invalide : choisissez entre 1 et '.$maxRows.' écritures sur la page affichée.';
     } else {
-        $category = bcb_category($db, $categoryid);
+        $labels = bcb_categories($db);
         $lines = bcb_lines($db, $ids);
-        $existing = bcb_existing($db, $ids, $categoryid);
-        if (!$category) $error = 'Cette catégorie bancaire n’existe pas ou n’est pas accessible.';
+        $existing = bcb_links($db, $ids);
+        if (!isset($labels[$categoryid])) $error = 'Cette catégorie bancaire n’existe pas ou n’est pas accessible.';
         elseif ($lines === false || count($lines) !== count($ids)) $error = 'Certaines écritures sélectionnées n’existent plus ou ne sont pas accessibles.';
         elseif ($existing === false) $error = 'Impossible de vérifier les catégories déjà présentes.';
         else {
             $nonce = bin2hex(random_bytes(16));
-            $pending = array('key' => $nonce, 'ids' => $ids, 'categoryid' => $categoryid, 'back' => $back, 'expires' => time() + 900);
+            $pending = array('key' => $nonce, 'assignments' => array_fill_keys($ids, $categoryid), 'mode' => $mode, 'before' => $existing, 'back' => $back, 'expires' => time() + 900);
             $_SESSION['bcb_pending'] = $pending;
         }
     }
 } elseif ($action === 'apply') {
     $pending = (isset($_SESSION['bcb_pending']) && is_array($_SESSION['bcb_pending'])) ? $_SESSION['bcb_pending'] : null;
     $key = GETPOST('batchkey', 'alpha');
-    if (!$pending || empty($pending['key']) || !hash_equals($pending['key'], $key) || $pending['expires'] < time()) {
+    if (!isset($pending['before']) || empty($pending['key']) || !hash_equals($pending['key'], $key) || $pending['expires'] < time()) {
         $error = 'La confirmation a expiré. Recommencez depuis la liste des écritures.';
     } else {
-        $ids = $pending['ids'];
+        unset($_SESSION['bcb_pending']);
         $back = bcb_safe_return($pending['back']);
-        $categoryid = (int) $pending['categoryid'];
-        $category = bcb_category($db, $categoryid);
-        $lines = bcb_lines($db, $ids);
-        $existing = bcb_existing($db, $ids, $categoryid);
-        if (!$category || $lines === false || count($lines) !== count($ids) || $existing === false) {
-            $error = 'La catégorie ou certaines écritures ont changé. Aucune modification effectuée.';
-        } else {
-            // Seules les associations manquantes sont insérées ; aucune catégorie existante supprimée.
-            $db->begin();
-            $added = 0;
-            foreach ($ids as $id) {
-                if (isset($existing[$id])) continue;
-                $sql = 'INSERT INTO '.MAIN_DB_PREFIX.'category_bankline (lineid, fk_categ)';
-                $sql .= ' VALUES ('.((int) $id).', '.((int) $categoryid).')';
-                if (!$db->query($sql)) {
-                    $error = 'Une erreur a empêché l’enregistrement. Aucun changement n’a été conservé.';
-                    dol_syslog('BankBulkCategory - insert failed '.$db->lasterror(), LOG_ERR);
-                    break;
-                }
-                $added++;
-            }
-            if (!$error) {
-                if ($db->commit() < 0) {
-                    $error = 'Impossible de valider la transaction.';
-                    $db->rollback();
-                } else {
-                    unset($_SESSION['bcb_pending']);
-                    setEventMessages('Catégorie « '.$category->label.' » ajoutée à '.$added.' écriture(s). '.count($existing).' écriture(s) possédaient déjà cette catégorie.', null, 'mesgs');
-                    header('Location: '.$back);
-                    exit;
-                }
-            } else {
-                $db->rollback();
-            }
+        $error = bcb_save($db, $pending, $changed);
+        if (!$error) {
+            setEventMessages($changed.' écriture(s) modifiée(s), '.(count($pending['assignments']) - $changed).' déjà conformes.', null, 'mesgs');
+            header('Location: '.$back);
+            exit;
         }
+
     }
 } else {
     $error = 'Action non reconnue.';
@@ -162,13 +111,13 @@ if ($error !== '') {
     print '<div class="error">'.dol_escape_htmltag($error).'</div>';
     print '<div class="center" style="margin:20px"><a class="butAction" href="'.dol_escape_htmltag($back).'">Retour aux écritures</a></div>';
 } elseif ($pending && $action === 'preview') {
-    $n = count($lines);
-    print '<div class="info">Cette opération <strong>ajoute</strong> une catégorie aux écritures sélectionnées.';
-    print ' Elle ne remplace pas les catégories existantes et ne modifie ni les montants ni les dates.</div>';
-    print '<p><strong>Catégorie :</strong> '.dol_escape_htmltag($category->label).'</p>';
-    print '<p><strong>Écritures sélectionnées :</strong> '.$n.' — déjà associées à cette catégorie : '.count($existing).'</p>';
+    $replace = $mode === 'replace';
+    print '<div class="'.($replace ? 'warning' : 'info').'">'.($replace
+        ? 'Remplacer toutes les catégories par la seule catégorie choisie. Les autres liens seront supprimés.'
+        : 'Ajouter la catégorie en conservant les catégories existantes. Les doublons sont ignorés.').'</div>';
+    print '<p>'.count($lines).' écriture(s) · Catégorie choisie : <strong>'.dol_escape_htmltag($labels[$categoryid]).'</strong></p>';
     print '<div class="div-table-responsive"><table class="liste centpercent">';
-    print '<tr class="liste_titre"><th>Référence</th><th>Date</th><th>Libellé</th><th>Compte</th><th class="right">Montant</th><th>Catégorie déjà présente</th></tr>';
+    print '<tr class="liste_titre"><th>Référence</th><th>Date</th><th>Libellé</th><th>Compte</th><th class="right">Montant</th><th>Avant</th><th>Après</th></tr>';
     foreach ($lines as $line) {
         $id = (int) $line->rowid;
         print '<tr class="oddeven"><td>'.($id).'</td>';
@@ -176,7 +125,8 @@ if ($error !== '') {
         print '<td>'.dol_escape_htmltag($line->label).'</td>';
         print '<td>'.dol_escape_htmltag($line->accountref).'</td>';
         print '<td class="right">'.price($line->amount).'</td>';
-        print '<td>'.(isset($existing[$id]) ? 'Oui (sera ignorée)' : 'Non').'</td></tr>';
+        $after = bcb_result($existing[$id], $categoryid, $mode);
+        print '<td>'.bcb_names($existing[$id], $labels).'</td><td>'.bcb_names($after, $labels).($after === $existing[$id] ? ' (inchangé)' : '').'</td></tr>';
     }
     print '</table></div>';
     print '<div class="center" style="margin-top:20px; display:flex; justify-content:center; gap:15px">';
@@ -185,7 +135,7 @@ if ($error !== '') {
     print '<input type="hidden" name="token" value="'.dol_escape_htmltag(newToken()).'">';
     print '<input type="hidden" name="action" value="apply">';
     print '<input type="hidden" name="batchkey" value="'.dol_escape_htmltag($pending['key']).'">';
-    print '<input class="button" type="submit" value="Confirmer l’affectation">';
+    print '<input class="button" type="submit" value="'.($replace ? 'Confirmer le remplacement' : 'Confirmer l’ajout').'">';
     print '</form></div>';
 }
 llxFooter();

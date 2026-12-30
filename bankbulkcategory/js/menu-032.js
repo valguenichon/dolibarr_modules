@@ -1,4 +1,4 @@
-/* BankBulkCategory 0.3.2
+/* BankBulkCategory 0.4.0
  * Dolibarr 22 / standard Eldy menu: the Bank / Cash section is assembled by PHP,
  * so the module's submenu entry can be absent depending on the menu handler.
  * This script relocates an existing link, or inserts the missing submenu link
@@ -67,6 +67,8 @@
     if (!nativeItem || !nativeItem.parentElement) return;
 
     if (moduleLink) {
+      moduleLink.textContent = 'Catégories à vérifier';
+      moduleLink.title = moduleLink.textContent;
       const moduleItem = moduleLink.closest('div.menu_contenu');
       if (moduleItem && moduleItem !== nativeItem) {
         // Relocate the module's menu row into the bank block if necessary,
@@ -86,8 +88,8 @@
     const a = document.createElement('a');
     a.className = 'vsmenu';
     a.href = url.href;
-    a.textContent = 'Écritures sans catégorie';
-    a.title = 'Écritures sans catégorie';
+    a.textContent = 'Catégories à vérifier';
+    a.title = 'Catégories à vérifier';
     item.appendChild(a);
     item.appendChild(document.createElement('br'));
     nativeItem.insertAdjacentElement('afterend', item);

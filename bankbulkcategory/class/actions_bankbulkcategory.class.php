@@ -58,10 +58,11 @@ class ActionsBankBulkCategory
             .'<span id="bcb-count" class="opacitymedium" aria-live="polite">0 écriture sélectionnée</span>'
             .'<label for="bcb-category">Catégorie :</label>'
             .'<select class="flat minwidth200" id="bcb-category"'.(!$count ? ' disabled' : '').'>'.$opts.'</select>'
-            .'<button type="button" id="bcb-apply" class="button" disabled>Affecter la catégorie</button>'
-            .'<span class="opacitymedium" style="font-size:.9em">Sélection sur la page affichée ; les catégories existantes sont conservées.</span>'
+            .'<label for="bcb-mode">Action</label><select class="flat" id="bcb-mode"><option value="add">Ajouter</option><option value="replace">Remplacer toutes les catégories</option></select>'
+            .'<button type="button" id="bcb-apply" class="button" disabled>Vérifier la sélection</button>'
+            .'<span class="opacitymedium" style="font-size:.9em">Vérifiez les catégories avant confirmation.</span>'
             .'</div>'
-            .'<script nonce="'.dol_escape_htmltag(getNonce()).'" src="'.dol_escape_htmltag($js).'"></script>';
+            .'<script nonce="'.dol_escape_htmltag(getNonce()).'" src="'.dol_escape_htmltag($js.'?v=040').'"></script>';
         return 0;
     }
 }

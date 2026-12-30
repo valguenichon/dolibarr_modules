@@ -32,7 +32,7 @@
       input.className = 'flat bcb-line-checkbox';
       input.value = id;
       input.setAttribute('aria-label', 'Sélectionner l’écriture ' + id);
-      input.title = 'Sélectionner cette écriture pour lui ajouter une catégorie';
+      input.title = 'Sélectionner cette écriture pour la catégoriser';
       input.addEventListener('change', update);
       cell.appendChild(input);
       boxes.push(input);
@@ -92,6 +92,7 @@
       }
       hidden('action', 'preview');
       hidden('token', toolbar.dataset.token);
+      hidden('bcbmode', document.getElementById('bcb-mode').value);
       hidden('categoryid', category.value);
       hidden('returnto', window.location.pathname + window.location.search);
       ids.forEach(function (id) { hidden('ids[]', id); });
