@@ -1,7 +1,7 @@
 <?php
 /*
  * Statistiques Bancaires – affichage et export CSV des écritures par catégorie.
- * Lecture seule. Ne modifie aucune donnée Dolibarr.
+ * Données bancaires en lecture seule. Préférences personnelles facultatives.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -77,10 +77,38 @@ $end = sprintf('%04d-01-01', $year + 1);
 $compareStart = sprintf('%04d-01-01', $compareYear);
 $compareEnd = sprintf('%04d-01-01', $compareYear + 1);
 
+$categObj = new Categorie($db);
+$catType = (int) $categObj->getMapId()[Categorie::TYPE_BANK_LINE];
+$catEntities = getEntity('category');
+$options = array('non_classe' => 'Non classé');
+$result = $db->query('SELECT rowid, label FROM '.MAIN_DB_PREFIX.'categorie WHERE type = '.$catType
+    .' AND entity IN ('.$catEntities.') ORDER BY label, rowid');
+if (!$result) {
+    dol_print_error($db);
+    exit;
+}
+while ($cat = $db->fetch_object($result)) $options[(int) $cat->rowid] = $cat->label;
+
+$prefKey = 'STATISTIQUESBANCAIRES_EXCLUSIONS';
+$saved = array_intersect_key($options, array_flip(explode(',', (string) ($user->conf->$prefKey ?? ''))));
+$excluded = $saved;
+if (GETPOSTINT('filtered') === 1) {
+    $values = GETPOST('exclude', 'array');
+    $excluded = array_intersect_key($options, array_flip(array_filter((array) $values, 'is_scalar')));
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$export && GETPOST('action', 'aZ09') === 'saveexclusions') {
+    require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
+    $value = implode(',', array_keys($excluded));
+    if (dol_set_user_param($db, $conf, $user, array($prefKey => $value)) > 0) {
+        $saved = $excluded;
+        setEventMessages($saved ? 'Exclusions mémorisées pour votre compte.' : 'Exclusions mémorisées effacées.', null, 'mesgs');
+    } else {
+        setEventMessages('Impossible de mémoriser les exclusions.', null, 'errors');
+    }
+}
+$exclusionParams = array('filtered' => 1, 'exclude' => array_keys($excluded));
+
 if (!$mixedCurrencies && count($accounts)) {
-    $categObj = new Categorie($db);
-    $catType = (int) $categObj->getMapId()[Categorie::TYPE_BANK_LINE];
-    $catEntities = function_exists('getEntity') ? getEntity('category') : (string) ((int) $conf->entity);
     $sql = 'SELECT b.rowid, COALESCE(b.dateo, b.datev) AS txdate, b.amount, b.label AS transaction_label, a.rowid AS account_id, a.label AS account_label, c.rowid AS category_id, c.label AS category_label';
     $sql .= ' FROM '.MAIN_DB_PREFIX.'bank AS b';
     $sql .= ' INNER JOIN '.MAIN_DB_PREFIX.'bank_account AS a ON a.rowid = b.fk_account';
@@ -114,7 +142,7 @@ if (!$mixedCurrencies && count($accounts)) {
         if ($line !== null && $id !== $line['id']) {
             $lineYear = (int) substr($line['date'], 0, 4);
             if (isset($summaries[$lineYear])) {
-                bsm_register_transaction($summaries[$lineYear], $line, $catlabels, $uncategorizedRows, ($uncategorizedView && $lineYear === $year) ? $uncategorizedOffset : 0, ($uncategorizedView && $lineYear === $year) ? $uncategorizedPageSize : 0);
+                bsm_register_transaction($summaries[$lineYear], $line, $catlabels, $uncategorizedRows, ($uncategorizedView && $lineYear === $year) ? $uncategorizedOffset : 0, ($uncategorizedView && $lineYear === $year) ? $uncategorizedPageSize : 0, $excluded);
             }
             $line = null;
         }
@@ -138,14 +166,14 @@ if (!$mixedCurrencies && count($accounts)) {
     if ($line !== null) {
         $lineYear = (int) substr($line['date'], 0, 4);
         if (isset($summaries[$lineYear])) {
-            bsm_register_transaction($summaries[$lineYear], $line, $catlabels, $uncategorizedRows, ($uncategorizedView && $lineYear === $year) ? $uncategorizedOffset : 0, ($uncategorizedView && $lineYear === $year) ? $uncategorizedPageSize : 0);
+            bsm_register_transaction($summaries[$lineYear], $line, $catlabels, $uncategorizedRows, ($uncategorizedView && $lineYear === $year) ? $uncategorizedOffset : 0, ($uncategorizedView && $lineYear === $year) ? $uncategorizedPageSize : 0, $excluded);
         }
     }
 }
 $summary = $summaries[$year];
 $compareSummary = $compare ? $summaries[$compareYear] : null;
 
-// CSV déclenché uniquement par GET explicite; même périmètre et mêmes droits que l'écran.
+// CSV déclenché par demande explicite; même périmètre et mêmes droits que l'écran.
 if ($export && !$mixedCurrencies) {
     $filename = 'statistiques-bancaires-'.$year.($compare ? '-vs-'.$compareYear : '').($accountId ? '-compte-'.$accountId : '').'.csv';
     header('Content-Type: text/csv; charset=UTF-8');
@@ -185,7 +213,7 @@ if ($export && !$mixedCurrencies) {
 $title = 'Statistiques bancaires';
 llxHeader('', $title);
 $linkCss = dol_buildpath('/statistiquesbancaires/css/bankstats.css', 1);
-echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.3.2-align').'">';
+echo '<link rel="stylesheet" href="'.bsm_h($linkCss.'?v=0.4.0').'">';
 echo load_fiche_titre($title, '', 'chart-bar');
 echo '<div class="bsm-wrapper">';
 
@@ -194,19 +222,20 @@ if ($mixedCurrencies) {
 }
 
 $baseUrl = dol_buildpath('/statistiquesbancaires/index.php', 1);
-$filterParams = array('year' => $year, 'account' => $accountId, 'transfers' => $includeTransfers ? 1 : 0, 'mainmenu' => 'accountancy', 'leftmenu' => 'sb_statistics');
+$filterParams = $exclusionParams + array('year' => $year, 'account' => $accountId, 'transfers' => $includeTransfers ? 1 : 0, 'mainmenu' => 'accountancy', 'leftmenu' => 'sb_statistics');
 if ($compare) {
     $filterParams['compare'] = 1;
     $filterParams['compare_year'] = $compareYear;
 }
 // Les accès « Non classé » pointent vers leur année respective et désactivent la comparaison.
-$singleYearParams = function ($targetYear) use ($accountId, $includeTransfers) {
-    return array('year' => (int) $targetYear, 'account' => $accountId, 'transfers' => $includeTransfers ? 1 : 0, 'mainmenu' => 'accountancy', 'leftmenu' => 'sb_statistics');
+$singleYearParams = function ($targetYear) use ($accountId, $includeTransfers, $exclusionParams) {
+    return $exclusionParams + array('year' => (int) $targetYear, 'account' => $accountId, 'transfers' => $includeTransfers ? 1 : 0, 'mainmenu' => 'accountancy', 'leftmenu' => 'sb_statistics');
 };
 $uncategorizedUrl = $baseUrl.'?'.http_build_query($singleYearParams($year) + array('view' => 'uncategorized')).'#ecritures-non-classees';
 $compareUncategorizedUrl = $compare ? $baseUrl.'?'.http_build_query($singleYearParams($compareYear) + array('view' => 'uncategorized')).'#ecritures-non-classees' : '';
 $dashboardUrl = $baseUrl.'?'.http_build_query($filterParams);
-echo '<form action="'.bsm_h($baseUrl).'" method="get" class="bsm-filters">';
+echo '<form action="'.bsm_h($baseUrl).'" method="post" class="bsm-filters">';
+echo '<input type="hidden" name="token" value="'.bsm_h(newToken()).'"><input type="hidden" name="filtered" value="1">';
 echo '<input type="hidden" name="mainmenu" value="accountancy">';
 echo '<input type="hidden" name="leftmenu" value="sb_statistics">';
 if ($uncategorizedView) echo '<input type="hidden" name="view" value="uncategorized">';
@@ -234,9 +263,28 @@ if (!$mixedCurrencies) {
     // Bouton du même formulaire : exporter les filtres courants, sans risque d'URL obsolète.
     echo '<button class="button bsm-download" type="submit" name="export" value="csv">Exporter le CSV</button>';
 }
+echo '<details class="bsm-exclusions"><summary>Catégories à exclure ('.count($excluded).')</summary>';
+echo '<p>Cochez les catégories à retirer des deux années et du CSV. Pour une écriture répartie, seule la part exclue est retirée.</p>';
+echo '<div class="bsm-choices">';
+foreach ($options as $key => $label) {
+    echo '<label><input type="checkbox" name="exclude[]" value="'.bsm_h($key).'"'.(isset($excluded[$key]) ? ' checked' : '').'> '.bsm_h($label).'</label>';
+}
+echo '</div><div class="bsm-actions">';
+echo '<button type="button" class="button" id="bsm-clear">Tout décocher</button>';
+echo '<button type="submit" class="button" name="action" value="saveexclusions">Mémoriser pour mon compte</button>';
+echo '</div><p>Actualiser applique vos choix à cette vue. Pour effacer vos préférences, décochez tout puis mémorisez.</p></details>';
 echo '</form>';
+if ($excluded || $saved) {
+    echo '<p class="bsm-warning"><strong>Exclusions '.($excluded === $saved ? 'mémorisées' : 'temporaires').' :</strong> '
+        .($excluded ? bsm_h(implode(', ', $excluded)) : 'aucune').'.';
+    if ($excluded !== $saved) {
+        $restore = array_diff_key($filterParams, $exclusionParams);
+        echo ' <a href="'.bsm_h($baseUrl.'?'.http_build_query($restore)).'">Rétablir mes préférences</a>';
+    }
+    echo '</p>';
+}
 if ($sameYearAdjusted && !$uncategorizedView) echo '<p class="bsm-warning">La comparaison nécessite deux années différentes. L’année comparée a été réglée sur '.(int) $compareYear.'.</p>';
-echo '<script>(function(){"use strict";var box=document.getElementById("bsm-compare"),year=document.getElementById("bsm-compare-year"),select=document.getElementById("bsm-compare-select");if(!box||!year)return;function toggle(){year.hidden=!box.checked;if(select)select.disabled=!box.checked;}box.addEventListener("change",toggle);toggle();})();</script>';
+echo '<script nonce="'.bsm_h(getNonce()).'">(function(){"use strict";document.getElementById("bsm-clear").addEventListener("click",function(){document.querySelectorAll(".bsm-choices input").forEach(function(c){c.checked=false;});});var box=document.getElementById("bsm-compare"),year=document.getElementById("bsm-compare-year"),select=document.getElementById("bsm-compare-select");if(!box||!year)return;function toggle(){year.hidden=!box.checked;if(select)select.disabled=!box.checked;}box.addEventListener("change",toggle);toggle();})();</script>';
 
 if (!$mixedCurrencies) {
     if ($uncategorizedView) {
