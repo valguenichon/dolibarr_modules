@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.ddc [hidden] {display:none!important}
+.ddc .ddc-guide {display:grid;grid-template-columns: minmax(225px,27%) minmax(0,1fr);gap:22px;align-items:start}
+.ddc .ddc-guide aside {padding:8px 0}
+.ddc .ddc-guide nav {display:grid;gap:4px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.ddc .ddc-guide nav a {display:flex;align-items:center;gap:12px;padding:10px;border-radius:9px;color:var(--muted)}
+.ddc .ddc-guide nav span:first-child {display:grid;place-items:center;flex:none;width:29px;height:29px;background:#eff3f8;border-radius:50%;font-weight:600}
+.ddc .ddc-guide nav a:hover,.ddc .ddc-guide nav [aria-current] {background:#e8f3ff;color:var(--accent);text-decoration:none}
+.ddc .ddc-guide nav [aria-current] span:first-child {color:white;background:var(--accent)}
+.ddc .ddc-guide aside>a {padding:10px}
+.ddc .ddc-guide h2,.ddc .ddc-intro h2,.ddc .ddc-dash h2 {font-size:23px}
+.ddc .ddc-guide h2 {margin:8px 0 16px}
+.ddc .ddc-kicker {font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:var(--accent)}
+.ddc .ddc-guide section>.ddc-line:first-child,.ddc .ddc-dash .ddc-line {margin:0}
+.ddc .ddc-dash,.ddc .ddc-intro .ddc-grid {margin-bottom:18px}
+.ddc .ddc-intro .ddc-grid {align-items:stretch;grid-template-columns:1fr 1fr}
+.ddc .ddc-panel {border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px;background:#f8fbfe}
+.ddc .ddc-panel form,.ddc .ddc-panel p+a,.ddc .ddc-guide input[type=file] {display:block;margin-top:12px;max-width:100%}
+.ddc .ddc-panel .ddc-check {margin:10px 0 2px}
+.ddc .ddc-small {font-size:12px;margin:0 0 0 24px}
+.ddc .ddc-alert {background:#fff5e3;color:#764200;padding:12px;border-radius:8px;margin-top:12px}
+.ddc .ddc-footer {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.ddc .ddc-footer .ddc-sub {padding:6px;border-color:transparent;font-size:13px}
+.ddc .ddc-guide dl {display:grid;grid-template-columns:1fr 1.4fr;gap:6px}
+.ddc .ddc-guide dd {margin:0;font-weight:600}
+.ddc .ddc-idle {background:#edf3fa;color:#405876}
+.ddc .ddc-grid .ddc-list {margin-top:14px}
+.ddc .ddc-list b {white-space:normal;overflow-wrap:anywhere;text-align:right}
+.ddc :is(.ddc-intro,.ddc-guide,.ddc-dash) {overflow-wrap:anywhere}
+.ddc .ddc-guide button {white-space:normal}
+@container(max-width:750px) {
+    .ddc .ddc-guide,.ddc .ddc-intro .ddc-grid {grid-template-columns:minmax(0,1fr);gap:2px}
+    .ddc .ddc-guide nav {grid-template-columns:repeat(4,1fr);padding:0;border:0;margin:0}
+    .ddc .ddc-guide nav a {flex-direction:column;gap:4px;padding:5px;font-size:12px;text-align:center}
+    .ddc .ddc-guide aside>a {display:block;text-align:right}
+    .ddc .ddc-guide dl {display:block}
+    .ddc .ddc-guide dd {margin-bottom:8px}
+    .ddc .ddc-list li {flex-wrap:wrap;gap:5px}
+    .ddc .ddc-panel {padding:10px}
+}
+
+@container(max-width:550px) {
+    .ddc .ddc-guide nav {grid-template-columns:repeat(8,minmax(0,1fr));gap:1px}
+    .ddc .ddc-guide nav a {padding:5px 0}
+    .ddc .ddc-guide .ddc-step-name {display:none}
+}
+@container(max-width:269px) {
+    .ddc .ddc-guide nav {grid-template-columns:repeat(auto-fit,minmax(32px,1fr))}
+    .ddc .ddc-guide :is(aside,section,div,form,nav,a,button,summary,h2,h3) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .ddc .ddc-guide aside>a {padding:4px}
+}
