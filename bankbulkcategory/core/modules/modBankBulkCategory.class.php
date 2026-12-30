@@ -19,11 +19,11 @@ class modBankBulkCategory extends DolibarrModules
         $this->name = 'BankBulkCategory';
         $this->description = 'Affectation d\'une catégorie à plusieurs écritures depuis la liste bancaire.';
         $this->descriptionlong = 'Extension de la liste native des écritures et page de catégorisation des écritures sans catégorie ou à catégories multiples.';
-        $this->version = '0.4.0';
+        $this->version = '0.4.1';
         $this->const_name = 'MAIN_MODULE_BANKBULKCATEGORY';
         $this->picto = 'category';
         $this->module_parts = array(
-            'hooks' => array('data' => array('banktransactionlist'), 'entity' => '0'),
+            'hooks' => array('data' => array('banktransactionlist', 'bankline'), 'entity' => '0'),
             'js' => array('/bankbulkcategory/js/menu-032.js'),
         );
         $this->dirs = array();

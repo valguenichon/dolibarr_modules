@@ -17,6 +17,50 @@ class ActionsBankBulkCategory
         $this->db = $db;
     }
 
+    // Dolibarr 22.0.2 passes an unloaded AccountLine to selectCategories on first display.
+    public function doActions($parameters, &$object, &$action, $hookmanager)
+    {
+        global $user;
+        if (!($object instanceof AccountLine) || !isModEnabled('category')) return 0;
+        $id = GETPOSTINT('rowid');
+        if ($id <= 0) return 0;
+        if (empty($object->id) && $object->fetch($id) <= 0) {
+            if ($action === 'update') $action = '';
+            $this->errors[] = 'Impossible de charger cette écriture. Actualisez la fiche.';
+            return -1;
+        }
+        if ($action !== 'update' || !$user->hasRight('banque', 'modifier')) return 0;
+        require_once __DIR__.'/../categories.lib.php';
+        $links = bcb_links($this->db, array($id));
+        $posted = GETPOST('custcats', 'array:int');
+        $empty = !is_array($posted) || !array_filter($posted);
+        if ($links === false || ($links[$id] && (!$user->hasRight('categorie', 'lire')
+            || ($empty && GETPOSTINT('bcb_clear_categories') !== 1)))) {
+            // line.php checks the action directly, even when a hook reports an error.
+            $action = '';
+            $this->errors[] = 'Modification annulée pour préserver les catégories. Vérifiez la sélection ou confirmez le retrait de toutes les catégories.';
+            return -1;
+        }
+        return 0;
+    }
+
+    public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
+    {
+        global $user;
+        $this->resprints = '';
+        if (!($object instanceof AccountLine) || !isModEnabled('category')
+            || !$user->hasRight('categorie', 'lire') || !$user->hasRight('banque', 'modifier')) return 0;
+        $id = GETPOSTINT('rowid');
+        if ($id <= 0) return 0;
+        require_once __DIR__.'/../categories.lib.php';
+        $links = bcb_links($this->db, array($id));
+        if ($links !== false && $links[$id]) {
+            $this->resprints = '<tr><td></td><td><label><input type="checkbox" name="bcb_clear_categories" value="1"> '
+                .'Si la sélection est vide, je confirme le retrait de toutes les catégories</label></td></tr>';
+        }
+        return 0;
+    }
+
     public function printFieldPreListTitle($parameters, &$object, &$action, $hookmanager)
     {
         global $user;

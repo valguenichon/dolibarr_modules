@@ -1,6 +1,12 @@
-# Catégorisation groupée des écritures bancaires — v0.4.0
+# Catégorisation groupée des écritures bancaires — v0.4.1
 
 Module autonome pour **Dolibarr 22.0.2**. Il est indépendant du module « Statistiques bancaires ».
+
+## 0.4.1 — Fiche bancaire native
+
+Sur Dolibarr 22.0.2, charge la ligne avant affichage du sélecteur. Si des catégories existent, une sélection vide bloque la modification complète sauf confirmation explicite sur la fiche. Pour tout retirer, vider la sélection et cocher la confirmation. Le rapprochement conserve son fonctionnement natif. Aucun lien déjà supprimé ne peut être reconstitué automatiquement.
+
+Installer module_bankbulkcategory-0.4.1.zip puis désactiver et réactiver le module pour enregistrer le nouveau hook bankline. Fermer les anciennes fiches et rouvrir une écriture connue. Vérifier la présélection, la conservation après modification et le refus du retrait sans confirmation.
 
 ## Version de test 0.4.0 — issue #1
 
