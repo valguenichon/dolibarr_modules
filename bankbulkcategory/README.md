@@ -129,3 +129,7 @@ Cette action **ajoute** la catégorie aux écritures sélectionnées, sans suppr
 - **Aucune exécution sur l'instance DoliAsso de production pour cette nouvelle version** : effectuer le premier essai sur un petit lot.
 
 Licence : GPL-3.0-or-later.
+
+### Retrait du correctif de compatibilité
+
+Quand DoliAsso aura mis à jour Dolibarr, vérifier sur une instance de test avec le module désactivé que la fiche native présélectionne toutes les catégories et conserve les liens après modification, y compris sans accès au sélecteur. Vérifier également le rapprochement et le retrait volontaire. Si ces tests passent, retirer le hook bankline et ses deux méthodes de protection dans la prochaine version. Le préchargement natif apparaît dans les sources 22.0.5.
