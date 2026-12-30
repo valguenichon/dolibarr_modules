@@ -42,7 +42,7 @@ function bsm_split_cents($cents, $keys)
 }
 
 /** Constituer et mettre à jour les agrégats à partir d'une ligne bancaire unique. */
-function bsm_add_transaction(&$summary, $line, $catlabels)
+function bsm_add_transaction(&$summary, $line, $catlabels, $excluded = array())
 {
     $amount = (float) $line['amount'];
     if (abs($amount) < 0.00000001) {
@@ -57,19 +57,17 @@ function bsm_add_transaction(&$summary, $line, $catlabels)
         return;
     }
     $side = $amount > 0 ? 'in' : 'out';
-    $summary[$side] += $cents;
-    $summary['monthly'][$month][$side] += $cents;
-    $summary['count']++;
-
     $ids = array_keys($line['categories']);
-    if (!$ids) {
-        $ids = array('non_classe');
-        $summary['uncategorized_count']++;
-    }
-    if (count($ids) > 1) {
-        $summary['multitag_count']++;
-    }
-    foreach (bsm_split_cents($cents, $ids) as $id => $part) {
+    // Répartir avant filtrage pour ne pas transférer la part exclue aux autres catégories.
+    $parts = array_diff_key(bsm_split_cents($cents, $ids), $excluded);
+    if (!$parts) return;
+    $retained = array_sum($parts);
+    $summary[$side] += $retained;
+    $summary['monthly'][$month][$side] += $retained;
+    $summary['count']++;
+    if (!$ids) $summary['uncategorized_count']++;
+    if (count($ids) > 1) $summary['multitag_count']++;
+    foreach ($parts as $id => $part) {
         if (!isset($summary['categories'][$id])) {
             $summary['categories'][$id] = array(
                 'label' => $id === 'non_classe' ? 'Non classé' : (isset($catlabels[$id]) ? $catlabels[$id] : 'Catégorie #'.$id),
@@ -86,10 +84,10 @@ function bsm_add_transaction(&$summary, $line, $catlabels)
  * La sélection utilise EXACTEMENT les mêmes contrôles que les totaux : pas d'écart
  * entre le nombre « Non classé » et les lignes proposées à la catégorisation.
  */
-function bsm_register_transaction(&$summary, $line, $catlabels, &$uncategorizedRows, $offset, $limit)
+function bsm_register_transaction(&$summary, $line, $catlabels, &$uncategorizedRows, $offset, $limit, $excluded = array())
 {
     $previousUncategorized = $summary['uncategorized_count'];
-    bsm_add_transaction($summary, $line, $catlabels);
+    bsm_add_transaction($summary, $line, $catlabels, $excluded);
     if ((int) $limit > 0 && $summary['uncategorized_count'] > $previousUncategorized) {
         $currentIndex = $summary['uncategorized_count'] - 1;
         if ($currentIndex >= (int) $offset && $currentIndex < (int) $offset + (int) $limit) {

@@ -92,3 +92,9 @@
 .bsm-months-stacked.bsm-months-compare .bsm-bar-group{max-width:105px;gap:5px}
 .bsm-months-stacked.bsm-months-compare .bsm-stack{max-width:30px}
 @media(max-width:650px){.bsm-months-stacked{min-width:610px}.bsm-months-stacked .bsm-bar-group{gap:4px}}
+
+.bsm-filters .bsm-exclusions{flex:1 0 100%;min-width:0;border-top:1px solid #c8d1dc;padding-top:12px}
+.bsm-exclusions summary{cursor:pointer;font-weight:600}
+.bsm-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;max-height:270px;overflow:auto;padding:8px 0}
+.bsm-filters .bsm-choices label{flex-direction:row;align-items:center;font-weight:400;overflow-wrap:anywhere;cursor:pointer}
+.bsm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

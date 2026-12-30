@@ -1,6 +1,15 @@
-# Statistiques bancaires pour Dolibarr — version 0.3.2
+# Statistiques bancaires pour Dolibarr — version 0.4.1
 
 Extension expérimentale, dédiée à Dolibarr 22.x, conçue pour un hébergement de type DoliAsso. **Aucun accès réel à une instance Dolibarr 22.0.2/DoliAsso n'a été utilisé pour les tests.**
+
+## 0.4.1 — Exclusions de catégories (issue #2)
+
+Installer module_statistiquesbancaires-0.4.1.zip via Configuration → Modules/Applications → Déployer/installer un module externe. Recharger sans cache. Pas de nouvelle table, de modification des écritures ou de réactivation nécessaire depuis 0.3.2.
+
+- Déplier « Catégories à exclure », cocher une ou plusieurs catégories, éventuellement « Non classé ». Les changements de catégorie, année, compte, comparaison et virements actualisent la vue automatiquement avec JavaScript. Le panneau conserve son ouverture et sa position. Une nouvelle ouverture depuis le menu reprend les préférences enregistrées.
+- « Mémoriser pour mon compte » enregistre uniquement les exclusions pour cet utilisateur et cette entité dans les préférences Dolibarr. « Revenir aux exclusions mémorisées » annule les choix temporaires. « Réinitialisation totale des exclusions » efface aussi les préférences enregistrées. Les deux actions conservent les autres filtres. Un autre choix temporaire ne remplace pas les préférences.
+- Les mêmes exclusions s’appliquent aux indicateurs, graphiques, tableaux, détails et CSV des deux années. Exporter le CSV utilise la sélection du formulaire sans l’enregistrer.
+- Une écriture reste comptée une seule fois si elle conserve au moins une catégorie. La répartition en centimes est faite avant exclusion. Par exemple, exclure une des deux catégories d’une dépense de 80 € laisse 40 € dans le bilan filtré. Les soldes filtrés ne correspondent donc plus nécessairement au relevé complet.
 
 ## Fonctionnalités
 
@@ -10,7 +19,7 @@ Extension expérimentale, dédiée à Dolibarr 22.x, conçue pour un hébergemen
 - Virements internes reconnus par Dolibarr (`llx_bank_url.type = banktransfert`) exclus par défaut.
 - Écritures sans catégorie affichées en « Non classé ».
 - Si plusieurs catégories sont affectées à une écriture, allocation **égale** du montant en centimes : le total ne peut pas être artificiellement doublé. Les quantités d'écritures « liées » peuvent, elles, se répéter entre catégories.
-- Vérification des droits natifs de lecture banques **et** catégories ; aucune écriture SQL, aucune table supplémentaire, aucune API externe.
+- Vérification des droits natifs de lecture banques **et** catégories ; aucune modification des données bancaires, aucune table supplémentaire, aucune API externe.
 
 ## Nouveauté de la version 0.3.2 : graphique mensuel affiné
 
@@ -40,7 +49,7 @@ Extension expérimentale, dédiée à Dolibarr 22.x, conçue pour un hébergemen
 - Récapitulatif : colonnes recettes, dépenses, solde et écritures liées pour chacune des deux années, plus **écart de solde** (année principale − année comparée). L'ensemble des catégories présentes dans l'une ou l'autre année est affiché, même avec des valeurs à zéro.
 - Export CSV : mêmes colonnes comparatives et mêmes écarts. L'export utilise directement les valeurs des filtres du formulaire, y compris une comparaison nouvellement cochée.
 - « Non classé » : des liens distincts donnent accès au détail des écritures **de chaque année**, sans fusionner les deux listes.
-- Aucune nouvelle table, aucun droit supplémentaire, aucune API ni ressource graphique externe. Reste **strictement en lecture seule**.
+- Aucune nouvelle table, aucun droit supplémentaire, aucune API ni ressource graphique externe. Les données bancaires restent **en lecture seule**.
 
 **Mise à jour depuis la version 0.2.2 :** téléverser le ZIP 0.3.0 depuis « Déployer/Installer un module externe », puis actualiser la page avec `Cmd + Maj + R`. Le menu étant inchangé, **aucune désactivation/réactivation n'est normalement nécessaire**. Si la version 0.3.0 ne s'affiche pas dans la liste des modules, vérifier que l'écrasement des fichiers a réussi. Les données bancaires sont conservées.
 
