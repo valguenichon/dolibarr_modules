@@ -19,6 +19,21 @@ La validation requiert HTTPS, un client OAuth déchiffrable, une clé Picker, un
 
 Les changements locaux de client, de secret, de clé, de projet ou d’adresse OAuth rendent les anciennes preuves inapplicables. Les anciens essais personnels de la version 0.6.0 ne suffisent pas. Relancer les essais de l’étape 7. Un changement effectué uniquement chez Google reste indétectable hors ligne jusqu’à un nouvel essai. Cette vérification ne garantit pas la disponibilité du service en temps réel.
 
+## Transmission progressive depuis la 0.9.0
+
+```php
+if (method_exists(\DoliDriveConnect\Api::class, 'supports')
+    && \DoliDriveConnect\Api::supports('progressive')) {
+    $options['progressive'] = true;
+}
+```
+
+Option indépendante de `directPicker`. En mode classique, la transmission commence après la confirmation du destinataire. En mode direct, la confirmation Google suffit. Le connecteur contrôle d’abord les métadonnées et les limites du lot. Jusqu’à trois fichiers sont ensuite téléchargés simultanément.
+
+Écouter directement le bouton pour recevoir `dolidriveconnect:file`. Cet événement sans propagation fournit `detail.version` (1), `detail.file` (File vérifié), `detail.index` (position dans la sélection à partir de zéro) et `detail.total` (nombre de fichiers). L’ordre d’arrivée dépend des téléchargements. Aucun identifiant Drive ni jeton OAuth ne figure dans le résultat.
+
+**Traitement provisoire uniquement.** Attendre le résultat final avant toute écriture, soumission ou conservation. Le résultat `ok` restitue les mêmes objets File dans l’ordre de sélection, sans second transfert. Réutiliser les analyses en cours et ajouter chaque fichier une seule fois. Un échec pendant le transfert progressif termine la tentative, y compris en mode classique. En cas de résultat `cancel` ou `error`, le tableau final est vide. Le consommateur doit alors supprimer ses résultats provisoires et ignorer toute tâche tardive. Les fichiers déjà remis au navigateur ne peuvent pas être repris.
+
 ## Ouverture directe depuis la 0.8.0
 
 Pour un formulaire qui possède sa propre liste de pièces, ajouter l’option uniquement si elle est prise en charge. La version 0.7.0 rejette les options inconnues.
@@ -106,7 +121,7 @@ Le bouton est de type `button`. Il ne soumet pas le formulaire. Le résultat est
 | `files` | Tableau d’objets `File` en ordre de sélection. Tableau vide en cas d’annulation ou d’erreur |
 | `error` | Message localisé pour `error`, chaîne vide dans les autres cas |
 
-En mode classique, une erreur de téléchargement s’affiche dans le sélecteur. L’utilisateur peut retirer le fichier ou le vérifier à nouveau. Tant que le lot complet n’est pas prêt, aucun fichier ne passe au formulaire. Une annulation dans Google Picker ramène à la liste courante. Fermer le sélecteur DoliDrive Connect annule tout le lot.
+Sans transmission progressive, en mode classique, une erreur de téléchargement s’affiche dans le sélecteur. L’utilisateur peut retirer le fichier ou le vérifier à nouveau. Tant que le lot complet n’est pas prêt, aucun fichier ne passe au formulaire. Une annulation dans Google Picker ramène à la liste courante. Fermer le sélecteur DoliDrive Connect annule tout le lot.
 
 ## 3. Disponibilité et limites
 
@@ -127,6 +142,7 @@ Après chargement conditionnel de la classe, `Api::status()` donne un état loca
 |---|---|
 | `label` | Obligatoire. Nom du formulaire destinataire, texte simple de 120 octets maximum |
 | `accept` | Obligatoire. Liste non vide d’extensions minuscules sans point |
+| `progressive` | Booléen facultatif depuis la 0.9.0. Par défaut `false`. Omettre sur les versions précédentes. |
 | `directPicker` | Booléen facultatif depuis la 0.8.0. Par défaut `false` pour conserver la revue et la confirmation |
 | `maxFiles` | 1 à 100 fichiers par sélection, 100 par défaut |
 | `maxFileBytes` | 1 à 26 214 400 octets par fichier, 25 Mio par défaut, plafonné au volume total |

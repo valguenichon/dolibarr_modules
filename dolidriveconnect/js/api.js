@@ -36,12 +36,15 @@ function openPicker(button) {
         border:'none', display:'block', background:'transparent', maxWidth:'none', maxHeight:'none'});
     const token = button.form?.querySelector('input[type="hidden"][name="token"]');
     const meta = document.querySelector('meta[name="anti-csrf-newtoken"]');
+    const received = new Map();
+    let expected;
     let done = false;
     let port;
     const timeout = setTimeout(() => finish('error'), 20000);
     function finish(status, files = [], reason = button.dataset.ddcError) {
         if (done) return;
         done = true;
+        received.clear();
         clearTimeout(timeout);
         window.removeEventListener('message', ready);
         window.removeEventListener('pagehide', leave);
@@ -62,6 +65,20 @@ function openPicker(button) {
         port = channel.port1;
         port.onmessageerror = () => finish('error');
         port.onmessage = ({data}) => {
+            if (done) return;
+            if (data?.kind === 'ddc:file:1') {
+                const {index, total, file} = data;
+                if (!rules.progressive || !Number.isInteger(total) || total < 1 || total > rules.maxFiles ||
+                    (expected !== undefined && total !== expected) || !Number.isInteger(index) ||
+                    index < 0 || index >= total || received.has(index) || !(file instanceof File) ||
+                    checkBatch([...received.values(), file], rules)) return finish('error');
+                expected = total;
+                received.set(index, file);
+                button.dispatchEvent(new CustomEvent('dolidriveconnect:file', {
+                    detail:{version:1, file, index, total}
+                }));
+                return;
+            }
             // Keep the host form usable on instances with per-request CSRF rotation.
             // This internal control message never enters the public result.
             if (data?.kind === 'ddc:csrf:1' && typeof data.csrf === 'string') {
@@ -72,6 +89,13 @@ function openPicker(button) {
             if (rules.directPicker && data?.status === 'error' && typeof data.reason === 'string')
                 return finish('error', [], data.reason);
             if (data?.status === 'cancel') return finish('cancel');
+            if (rules.progressive) {
+                if (data?.status !== 'ok' || !expected || data.total !== expected ||
+                    received.size !== expected) return finish('error');
+                const ordered = Array.from({length:expected}, (_, i) => received.get(i));
+                if (checkBatch(ordered, rules)) return finish('error');
+                return finish('ok', ordered);
+            }
             if (data?.status !== 'ok' || !Array.isArray(data.files) ||
                 !data.files.every(f => f instanceof File) || checkBatch(data.files, rules)) return finish('error');
             finish('ok', data.files);

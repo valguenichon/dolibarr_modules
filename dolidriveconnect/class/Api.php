@@ -43,13 +43,14 @@ final class Api
 
     public static function supports(string $feature): bool
     {
-        return in_array($feature, ['directPicker', 'dolidriveconnect:open'], true);
+        return in_array($feature, ['directPicker', 'dolidriveconnect:open', 'progressive', 'dolidriveconnect:file'], true);
     }
 
     /** Throws on invalid configuration. Never broaden a consumer's stated restrictions. */
     public static function options(array $options): array
     {
-        if (array_diff(array_keys($options), ['label', 'accept', 'directPicker', ...array_keys(self::LIMITS)])
+        if (array_diff(array_keys($options), ['label', 'accept', 'directPicker', 'progressive', ...array_keys(self::LIMITS)])
+            || (array_key_exists('progressive', $options) && !is_bool($options['progressive']))
             || (array_key_exists('directPicker', $options) && !is_bool($options['directPicker']))
             || !is_string($options['label'] ?? null) || trim($options['label']) === ''
             || strlen($options['label']) > 120 || preg_match('/[<>\p{Cc}\p{Cf}]/u', $options['label']) !== 0
@@ -62,7 +63,7 @@ final class Api
             }
         }
         $options['accept'] = array_values(array_unique($options['accept']));
-        $options += ['directPicker' => false] + self::LIMITS;
+        $options += ['directPicker' => false, 'progressive' => false] + self::LIMITS;
         foreach (self::LIMITS as $field => $max) {
             if (!is_int($options[$field]) || $options[$field] < 1 || $options[$field] > $max) {
                 throw new \InvalidArgumentException('DoliDrive Connect: '.$field);
@@ -93,7 +94,7 @@ final class Api
             .' data-ddc-page="'.$asset('picker/index.php').'" data-ddc-close="'.$tr('DdcClosePicker').'"'
             .' data-ddc-error="'.$tr('DdcApiFailure').'" data-ddc-policy="'.$esc(json_encode($options, JSON_THROW_ON_ERROR)).'">'
             .$tr('DdcFromDrive').'</button>'
-            .'<script type="module" nonce="'.$esc(getNonce()).'" src="'.$asset('js/api.js').'?v=0.8.1"></script>';
+            .'<script type="module" nonce="'.$esc(getNonce()).'" src="'.$asset('js/api.js').'?v=0.9.0"></script>';
     }
 
     /** A reference is reusable from the parent form. Each picker has its own one-shot message port. */

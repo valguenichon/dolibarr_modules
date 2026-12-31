@@ -4,7 +4,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/modules/DolibarrModules.class.php';
 
 class modDoliDriveConnect extends DolibarrModules
 {
-    const VERSION = '0.8.2';
+    const VERSION = '0.9.0';
 
     public function __construct($db)
     {

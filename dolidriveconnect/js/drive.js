@@ -216,7 +216,7 @@ export async function downloadFile(item, access, maxBytes) {
 
 // Consumer transfers only. Preserve Picker order and wait for active workers to
 // settle on failure so a retry cannot overlap the previous batch.
-export async function downloadBatch(batch, credentials, maxBytes, progress, failed) {
+export async function downloadBatch(batch, credentials, maxBytes, progress, failed, onVerified) {
     const output = new Array(batch.length);
     let next = 0, completed = 0, failure;
     let session = await credentials();
@@ -239,7 +239,10 @@ export async function downloadBatch(batch, credentials, maxBytes, progress, fail
                     if (failure) return;
                     output[index] = await downloadFile(item, session.access, maxBytes);
                 }
-                if (!failure) progress(++completed);
+                if (!failure) {
+                    onVerified?.(output[index], index);
+                    progress(++completed);
+                }
             } catch (error) {
                 failure ??= {item, error};
             }

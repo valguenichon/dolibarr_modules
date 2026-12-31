@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {record} from './trial.js?v=0.8.0';
-import {LIMIT, merge, formatSize, typeLabel, verify, downloadBatch} from './drive.js?v=0.8.2';
+import {LIMIT, merge, formatSize, typeLabel, verify, downloadBatch} from './drive.js?v=0.9.0';
 
 import {checkFile, checkBatch} from './limits.js?v=0.8.0';
 
@@ -241,9 +241,15 @@ async function transmit(batch, progress, failed) {
     if (batch.some(item => item.status !== 'CheckedFile')) throw new Error('ApiRejected');
     const problem = checkBatch(batch, rules);
     if (problem) throw new Error(problem);
-    const output = await downloadBatch(batch, credentials, rules.maxFileBytes, progress, failed);
+    // The full metadata batch has passed policy checks. Only send verified bytes.
+    const onVerified = rules.progressive ? (file, index) => {
+        if (checkFile(file, rules)) throw new Error('ApiRejected');
+        port.postMessage({kind:'ddc:file:1', file, index, total:batch.length});
+    } : undefined;
+    const output = await downloadBatch(batch, credentials, rules.maxFileBytes, progress, failed, onVerified);
     if (checkBatch(output, rules)) throw new Error('ApiRejected');
-    port.postMessage({status:'ok', files:output});
+    // The recipient already holds every File when the ordered channel delivers this marker.
+    port.postMessage(rules.progressive ? {status:'ok', total:output.length} : {status:'ok', files:output});
     port.close();
 }
 
@@ -432,6 +438,12 @@ async function sendToForm() {
         }, item => { current = item; });
     } catch (error) {
         busy = false;
+        if (rules.progressive) {
+            // A retry must get a fresh channel, even in review mode.
+            port.postMessage({status:'error'});
+            port.close();
+            return;
+        }
         if (current) {
             current.status = Object.hasOwn(text, error.message) ? error.message : 'TransferFailed';
             row(current);
