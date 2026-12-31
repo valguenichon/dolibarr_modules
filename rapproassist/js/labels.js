@@ -1,10 +1,23 @@
-import {setupCategory} from './categories.js?v=0191'
+import {setupCategory} from './categories.js?v=0210'
 document.querySelectorAll('[data-ra-piece]').forEach(select=>{
  select.value=select.dataset.initial
  const row=select.closest('tr')
  const field=row.querySelector('input[type=text]')
  const use=row.querySelector('[data-ra-use]')
  if(!field){select.title=select.selectedOptions[0].text;select.onchange=()=>select.title=select.selectedOptions[0].text;return}
+ const exemption=row.querySelector('[data-exemption]')
+ if(exemption){
+  exemption.onclick=()=>{
+   select.value='exempt'
+   select.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  select.addEventListener('change',()=>exemption.remove(),{once:true})
+ }
+ const learned=row.querySelector('[data-learned]')
+ if(learned){
+  field.addEventListener('input',()=>learned.remove(),{once:true})
+  row.querySelector('[data-pay]').addEventListener('change',()=>learned.remove(),{once:true})
+ }
  const proposal=()=>select.selectedOptions[0].dataset.label
  let last=proposal()
  const refresh=()=>{
@@ -50,6 +63,11 @@ const entries=Array.from(review.querySelectorAll('[data-entry]'),row=>{
  const field=row.querySelector('input[type=text]')
  return {row,piece,action:row.querySelector('[data-action]'),field,category:setupCategory(row,field)}
 })
+const cards=review.querySelectorAll('[data-check-filter]')
+for(const card of cards)card.addEventListener('click',()=>{
+ filter.value=filter.value===card.dataset.checkFilter?'':card.dataset.checkFilter
+ refreshReview()
+})
 function refreshReview(){
  const counts=new Map()
  for(const {piece} of entries)counts.set(piece.value,1+(counts.get(piece.value)||0))
@@ -63,16 +81,21 @@ function refreshReview(){
   const v=piece.value, doc=v.startsWith('doc')
   if(doc)linked++
   row.querySelector('[data-share]').textContent=doc&&counts.get(v)>1?'Pièce partagée · '+counts.get(v)+' lignes':''
-  const flags={uncategorized,pending:!v,linked:doc,missing:v==='missing',repeat:row.dataset.repeat==='1',match:row.dataset.match==='1',new:row.dataset.match==='0'}
+  const flags={uncategorized,pending:!v,linked:doc,exempt:v==='exempt',missing:v==='missing',repeat:row.dataset.repeat==='1',match:row.dataset.match==='1',new:row.dataset.match==='0'}
   const text=finished?row.textContent:[row.cells[0],row.cells[1],row.cells[2].querySelector('small'),row.cells[5]].map(c=>c.textContent).join(' ')+field.value+' '+piece.selectedOptions[0].text
   row.hidden=!!((filter.value&&!flags[filter.value])||!normalize(text).includes(term))
   if(!row.hidden)visible++
  }
- review.querySelector('#raCount').textContent=visible+' / '+entries.length+' lignes · '+linked+' avec pièce · '+(counts.get('missing')||0)+' manquante(s) · '+(counts.get('')||0)+' à examiner'
+ review.querySelector('#raCount').textContent=visible+' / '+entries.length+' lignes'+(finished?' · '+linked+' avec pièce · '+(counts.get('missing')||0)+' manquante(s) · '+(counts.get('')||0)+' à examiner':'')
  document.querySelectorAll('#raAnalyzed [data-doc]').forEach(span=>span.textContent=(counts.get(span.dataset.doc)||0)+' affectation(s)')
- const summary=review.querySelector('#raCategories')
- if(summary)summary.textContent=missingCategories?missingCategories+(missingCategories===1?' ligne sans catégorie':' lignes sans catégorie')+' sur '+entries.length:'Toutes les lignes sont catégorisées'
- summary?.classList.toggle('ra-alert',!!missingCategories)
+ const totals={uncategorized:missingCategories,missing:counts.get('missing')||0,pending:counts.get('')||0,linked,exempt:counts.get('exempt')||0}
+ for(const card of cards){
+  const key=card.dataset.checkFilter
+  const n=totals[key]
+  card.querySelector('strong').textContent=n+' / '+entries.length
+  card.setAttribute('aria-pressed',String(filter.value===key))
+  if(['uncategorized','missing','pending'].includes(key))card.dataset.state=n?'attention':'complete'
+ }
  review.querySelectorAll('[data-all],[name=publish]').forEach(button=>button.disabled=visible!==entries.length)
 
 }
@@ -171,7 +194,7 @@ for(const type of ['input','change'])review.addEventListener(type,event=>{
  if(field.name && field.name!=='verified' && (type==='input'?field.tagName==='INPUT':field.tagName==='SELECT'))scheduleSave()
 })
 // One save for all matching categories after the form has been initialized.
-if(review.querySelector('[data-auto-category]'))scheduleSave()
+if(review.querySelector('[data-auto-category],[data-learned]'))scheduleSave()
 window.addEventListener('beforeunload',event=>{
  if(dirty||saving){event.preventDefault();event.returnValue=true}
 })

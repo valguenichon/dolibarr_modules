@@ -1,4 +1,4 @@
-import {read,cents} from './statement.js?v=0202'
+import {read,cents} from './statement.js?v=0213'
 const form=document.querySelector('#raImport'), input=form.elements.statement
 const status=form.querySelector('output'), append=form.dataset.append==='1'
 // Display work measured within each stage. The server does not expose a percentage.

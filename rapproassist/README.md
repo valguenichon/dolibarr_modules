@@ -1,10 +1,14 @@
-# Rapproassist 0.20.2 — validation bancaire après simulation
+# Rapproassist 0.21.3 — validation bancaire après simulation
 
-## Suggestions de l’historique
+## Habitudes de saisie
 
-Quand l’historique et le libellé désignent la même catégorie, le brouillon la présélectionne et l’enregistre. Elle reste modifiable. En cas de divergence, choisissez la suggestion souhaitée ou une autre catégorie. Un choix manuel, y compris le retour à « Choisir une catégorie », est conservé.
+Après un rapprochement confirmé dans Rapproassist, le module peut reconnaître le libellé bancaire d’origine même si le bénéficiaire a été renommé dans Dolibarr. Une première occurrence donne une suggestion. Après deux mois distincts concordants, le module peut préremplir le libellé à montant identique et compléter une catégorie ou un mode manquant. Les modes détectés sur le relevé restent prioritaires. Les catégories concordantes entre le libellé et l’historique restent présélectionnées. En cas de conflit, vérifiez les propositions.
 
-« Historique » propose les valeurs concordantes des écritures rapprochées du même compte sur les 12 mois précédents. Vérifiez le libellé, la catégorie et le mode proposés avant de cliquer sur « Appliquer ». Les informations sont relues à l’ouverture du brouillon. Une écriture renommée sans nom commun avec le relevé ne peut pas être reconnue par ce mécanisme.
+Si les mêmes opérations à montant identique ont été validées sans justificatif requis pendant au moins deux mois et qu’aucune pièce ne correspond, cliquez sur « Historique · Non requise — Appliquer » pour reprendre ce choix. Le module ne valide aucune opération à votre place.
+
+Les suggestions utilisent les écritures rapprochées du compte sur les 12 mois précédents. Seuls les rapprochements confirmés avec cette version ou une version ultérieure créent des associations entre noms différents. La simulation et la suppression du brouillon ne modifient pas les habitudes.
+
+Chaque utilisateur dispose d’un fichier habits-<compte>.dat dans son dossier privé Rapproassist par entité. Il contient les identifiants des lignes, une empreinte du libellé normalisé et du sens, le mois, le montant en centimes et le choix de dispense. Le fichier conserve une fenêtre de 12 mois à partir du dernier mois appris, même après clôture du brouillon. Pour réinitialiser ces associations, l’administrateur peut retirer le fichier du compte concerné hors validation. Les libellés, modes et catégories sont relus dans Dolibarr.
 
 ## Justificatifs
 

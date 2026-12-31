@@ -1,3 +1,21 @@
+# Rapproassist 0.21.3
+
+- Décisions mensuelles et bouton de simulation déplacés sous le tableau des opérations.
+
+# Rapproassist 0.21.2
+
+- Retrait de la carte « Avec pièce ». Le filtre « Pièce choisie » reste disponible.
+
+# Rapproassist 0.21.1
+
+- Tableau de bord du brouillon avec cinq compteurs interactifs. Les totaux portent sur le relevé entier et restent visibles pendant le filtrage.
+
+# Rapproassist 0.21.0
+
+- Reconnaissance des bénéficiaires renommés après rapprochement confirmé.
+- Préremplissage des champs récurrents et proposition des dispenses de justificatif à confirmer.
+- Mémoire privée par utilisateur, entité et compte bancaire.
+
 # Rapproassist 0.20.2
 
 - Affichage des fichiers reçus et traités, de la lecture PDF et de la progression OCR durant la transmission progressive sur les navigateurs compatibles avec les fenêtres contextuelles HTML (Popover).

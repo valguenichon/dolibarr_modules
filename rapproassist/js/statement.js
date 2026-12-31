@@ -192,7 +192,7 @@ export async function read(file,month,{missingBalance=()=>undefined,diagnostic=(
 
  }finally{
   const state=(value,kind)=>value===undefined?'absent':supplied.includes(kind)?'saisi':'lu'
-  diagnostic(['Diagnostic 0.20.2 · '+pdf.numPages+' page(s)',
+  diagnostic(['Diagnostic 0.21.3 · '+pdf.numPages+' page(s)',
    ...stats.map((s,i)=>'Page '+(i+1)+' · dates en début de ligne '+s.dates+' · opérations '+s.ops+' · mentions de solde '+s.balances+' · en-tête débit/crédit '+(s.columns?'oui':'non')),
    'Solde initial '+state(opening,'initial')+' · solde final '+state(closing??announced,'final'),
    'Totaux lus '+totals.filter(t=>t!==null).length+'/2'].join('\n'))

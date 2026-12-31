@@ -8,7 +8,7 @@ class modRapproassist extends DolibarrModules {
         $this->family='financial';
         $this->name='Rapproassist';
         $this->description='Rapprochement mensuel assisté en euros';
-        $this->version='0.20.2';
+        $this->version='0.21.3';
         $this->const_name='MAIN_MODULE_RAPPROASSIST';
         $this->config_page_url=['setup.php@rapproassist'];
         $this->picto='bank';

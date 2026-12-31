@@ -89,6 +89,9 @@ function raWriteMonth(&$s,$bank,$targets,$modes,$preview){
 
 function raAfterCommit($dir,$s,$receipt){
     $receipt['warnings']=[];
+    // The database transaction has already committed. A storage failure is non-fatal.
+    try{raRemember($dir,$s,$receipt['ids']);}
+    catch(Throwable $e){$receipt['warnings'][]='Habitudes non enregistrées. La validation bancaire reste acquise.';}
     $receipt['files']=0;
     $s['nonce']=bin2hex(random_bytes(16));
     $s['batchKey']=bin2hex(random_bytes(16));

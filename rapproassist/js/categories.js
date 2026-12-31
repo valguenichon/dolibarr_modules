@@ -33,13 +33,13 @@ export function setupCategory(row,field){
   const matches=rules.filter(([pattern])=>pattern.test(label))
   const candidates=options.filter(({name})=>matches.some(([,pattern])=>pattern.test(name))||
    (name.length>=4&&(' '+label+' ').includes(' '+name+' ')))
-  if(candidates.length!==1)return
-  const candidate=candidates[0]
+  const candidate=candidates.length===1?candidates[0]:null
   if(initial && history){
    const proposal=JSON.parse(history.dataset.history)
-   if(String(proposal.category)===candidate.id){
+   const recurring=row.dataset.recurring==='1'&&!candidates.length&&select.dataset.cleared!=='1'
+   if(proposal.category&&(recurring||String(proposal.category)===candidate?.id)){
     if(select.dataset.cleared!=='1'){
-     select.value=candidate.id
+     select.value=String(proposal.category)
      select.dataset.autoCategory='1'
     }
     // Preserve independent suggestions for the wording or payment mode.
@@ -54,6 +54,7 @@ export function setupCategory(row,field){
     if(select.value!=='0')return
    }
   }
+  if(!candidate)return
   button.textContent='Proposition · '+candidate.label
   button.title='Appliquer cette catégorie'
   button.onclick=()=>{
