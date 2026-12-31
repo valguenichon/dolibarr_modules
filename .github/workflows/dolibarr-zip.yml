@@ -1,0 +1,71 @@
+name: ZIP Dolibarr
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Étiquette d'une publication existante, par exemple dolidriveconnect-v0.8.1"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Vérifier la publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^[a-z][a-z0-9_]*-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Contrôler le descripteur et créer le ZIP
+        run: |
+          python3 - <<'PY'
+          import os, re, zipfile
+          from pathlib import Path
+          name, version = os.environ['TAG'].split('-v')
+          root = Path(name)
+          paths = sorted(root.rglob('*'))
+          for p in [root, *paths]:
+              if p.is_symlink() or p.name.startswith('.') or '\\' in p.name:
+                  raise ValueError(p)
+          descriptor, = (root / 'core/modules').glob('mod*.class.php')
+          source = descriptor.read_text()
+          match = re.search(r"""(?m)^\s*\$this->version\s*=\s*(?:['"]([0-9.]+)['"]|(self::VERSION))\s*;""", source)
+          if not match:
+              raise ValueError('Déclaration de version absente')
+          found = match[1] or re.search(r"""\bconst\s+VERSION\s*=\s*['"]([0-9.]+)['"]""", source)[1]
+          if found != version:
+              raise ValueError((found, version))
+          archive = Path(f'module_{name}-{version}.zip')
+          with zipfile.ZipFile(archive, 'x') as out:
+              for p in paths:
+                  folder = p.is_dir()
+                  z = zipfile.ZipInfo(p.as_posix() + ('/' if folder else ''))
+                  z.create_system = 3
+                  z.external_attr = ((0o40755 if folder else 0o100644) << 16) | (16 if folder else 0)
+                  out.writestr(z, b'' if folder else p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile(archive) as check:
+              if check.testzip() or descriptor.as_posix() not in check.namelist() or any(
+                  not n.startswith(name + '/') for n in check.namelist()):
+                  raise ValueError('Structure ZIP incorrecte')
+          print(archive)
+          PY
+      - name: Joindre le ZIP sans remplacer de fichier existant
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="module_${TAG%-v*}-${TAG##*-v}.zip"
+          sha256sum "$file"
+          gh release upload "$TAG" "$file" -R "$GITHUB_REPOSITORY"
