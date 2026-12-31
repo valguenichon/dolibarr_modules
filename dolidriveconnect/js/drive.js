@@ -213,3 +213,42 @@ export async function downloadFile(item, access, maxBytes) {
         controller.abort();
     }
 }
+
+// Consumer transfers only. Preserve Picker order and wait for active workers to
+// settle on failure so a retry cannot overlap the previous batch.
+export async function downloadBatch(batch, credentials, maxBytes, progress, failed) {
+    const output = new Array(batch.length);
+    let next = 0, completed = 0, failure;
+    let session = await credentials();
+    let refresh;
+    progress(0);
+    async function worker() {
+        while (!failure && next < batch.length) {
+            const index = next++;
+            const item = batch[index];
+            try {
+                const token = session.access;
+                try {
+                    output[index] = await downloadFile(item, token, maxBytes);
+                } catch (error) {
+                    if (failure) return;
+                    if (error.message !== 'RefreshNeeded') throw error;
+                    // In-flight requests can report the same expired token at different times.
+                    refresh ??= credentials(true);
+                    session = await refresh;
+                    if (failure) return;
+                    output[index] = await downloadFile(item, session.access, maxBytes);
+                }
+                if (!failure) progress(++completed);
+            } catch (error) {
+                failure ??= {item, error};
+            }
+        }
+    }
+    await Promise.all(Array.from({length:Math.min(3, batch.length)}, worker));
+    if (failure) {
+        failed?.(failure.item);
+        throw failure.error;
+    }
+    return output;
+}

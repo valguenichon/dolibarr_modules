@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {record} from './trial.js?v=0.8.0';
-import {LIMIT, merge, formatSize, typeLabel, verify, downloadFile} from './drive.js?v=0.8.0';
+import {LIMIT, merge, formatSize, typeLabel, verify, downloadBatch} from './drive.js?v=0.8.2';
 
 import {checkFile, checkBatch} from './limits.js?v=0.8.0';
 
@@ -237,22 +237,11 @@ async function verifyBatch(pending, access, update, choose) {
     }
 }
 
-async function transmit(batch, progressItem) {
+async function transmit(batch, progress, failed) {
     if (batch.some(item => item.status !== 'CheckedFile')) throw new Error('ApiRejected');
     const problem = checkBatch(batch, rules);
     if (problem) throw new Error(problem);
-    const output = [];
-    let {access} = await credentials();
-    for (const item of batch) {
-        progressItem(item, output.length + 1);
-        try {
-            output.push(await downloadFile(item, access, rules.maxFileBytes));
-        } catch (error) {
-            if (error.message !== 'RefreshNeeded') throw error;
-            ({access} = await credentials(true));
-            output.push(await downloadFile(item, access, rules.maxFileBytes));
-        }
-    }
+    const output = await downloadBatch(batch, credentials, rules.maxFileBytes, progress, failed);
     if (checkBatch(output, rules)) throw new Error('ApiRejected');
     port.postMessage({status:'ok', files:output});
     port.close();
@@ -278,7 +267,7 @@ async function directSelection() {
         indicator.textContent = text.Verifying;
         directProgress.hidden = false;
         await verifyBatch(batch, data.access, () => {}, true);
-        await transmit(batch, (_, index) => {
+        await transmit(batch, index => {
             indicator.textContent = text.Sending + ' ' + index + ' / ' + batch.length;
         });
     } catch (error) {
@@ -438,10 +427,9 @@ async function sendToForm() {
     message();
     let current;
     try {
-        await transmit(batch, (item, index) => {
-            current = item;
+        await transmit(batch, index => {
             review.textContent = text.Sending + ' ' + index + ' / ' + batch.length;
-        });
+        }, item => { current = item; });
     } catch (error) {
         busy = false;
         if (current) {

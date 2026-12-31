@@ -73,8 +73,8 @@ $asset = static fn(string $path) => $esc(dol_buildpath('/dolidriveconnect/'.$pat
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title><?= $tr('DdcSelection') ?> · DoliDrive Connect</title>
-    <link rel="stylesheet" href="<?= $asset('css/picker.css') ?>?v=0.8.1">
-    <script type="module" nonce="<?= $esc(getNonce()) ?>" src="<?= $asset('js/picker.js') ?>?v=0.8.1"></script>
+    <link rel="stylesheet" href="<?= $asset('css/picker.css') ?>?v=0.8.2">
+    <script type="module" nonce="<?= $esc(getNonce()) ?>" src="<?= $asset('js/picker.js') ?>?v=0.8.2"></script>
 </head>
 <body>
 <?php if ($embedded && !empty($rules['directPicker'])) { ?>

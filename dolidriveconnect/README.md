@@ -1,8 +1,12 @@
-# DoliDrive Connect 0.8.1
+# DoliDrive Connect 0.8.2
 
 Module gratuit pour Dolibarr 22.0.2 et PHP 8.1.2. Version d’essai, licence GPL-3.0-or-later (COPYING). Interface française et anglaise.
 
 Chaque utilisateur interne autorisé peut associer son compte Google, parcourir ses dossiers avec Google Picker et copier une sélection de fichiers vers un dossier manuel de la GED Dolibarr. L’intégration est indépendante de Rapproassist et ne modifie aucun fichier du cœur de Dolibarr.
+
+## Version 0.8.2
+
+Les formulaires utilisant l’API v1 téléchargent jusqu’à trois fichiers à la fois. La progression compte les fichiers vérifiés. Le formulaire reçoit le lot complet dans l’ordre choisi, une fois tous les contrôles réussis. L’import autonome dans la GED reste inchangé.
 
 ## Version 0.8.1
 
@@ -48,7 +52,7 @@ Un module Dolibarr peut désormais proposer **Importer depuis Google Drive** dan
 ## Mise à jour depuis la 0.5.0 ou la 0.6.0
 
 1. Sauvegardez la base, la configuration et les documents Dolibarr. Fermez les anciens onglets du sélecteur. Dans **Accueil → Configuration → Modules/Applications**, désactivez DoliDrive Connect. Conservez la liaison et la configuration OAuth.
-2. Dans **Déployer/Installer un module externe**, chargez le fichier `module_dolidriveconnect-0.8.1.zip` sans le décompresser puis réactivez le module. Vérifiez la version et la présence du client OAuth, de la clé Picker et du numéro de projet.
+2. Dans **Déployer/Installer un module externe**, chargez le fichier `module_dolidriveconnect-0.8.2.zip` sans le décompresser puis réactivez le module. Vérifiez la version et la présence du client OAuth, de la clé Picker et du numéro de projet.
 3. Pour le parcours GED uniquement, vérifiez que la GED est active, que les envois de documents sont autorisés et que l’utilisateur possède les droits de lecture et de dépôt dans la GED. Créez un dossier manuel de test dans la GED avant d’ouvrir le sélecteur. Les dossiers automatiques liés aux objets métier ne sont pas proposés.
 4. Si la connexion 0.5.0 fonctionne, conservez vos réglages Google. Une demande de connexion peut réapparaître en cas d’expiration ou de révocation. Depuis une version antérieure à 0.3.2, remplacez `drive.item.readonly` par `drive.file` dans le projet dédié. Chaque utilisateur doit alors ouvrir **Mon Google Drive → Autoriser l’accès aux fichiers sélectionnés** et confirmer le nouveau consentement.
 
