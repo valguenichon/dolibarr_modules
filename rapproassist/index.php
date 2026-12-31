@@ -43,7 +43,7 @@ try {
     foreach(raQuery("SELECT rowid, label FROM ".$prefix."bank_account WHERE entity=".(int)$conf->entity." AND clos=0 AND currency_code='EUR' AND courant<>2 ORDER BY rowid") as $a) $accounts[$a->rowid]=$a->label;
     if(!$jsonRequest){
     echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0190">';
-    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.19.0</div><h2 class="ra-title">Rapprochement mensuel</h2>';
+    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.20.2</div><h2 class="ra-title">Rapprochement mensuel</h2>';
     }
     $dir=raStorage();
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'&&!$_POST) throw new RuntimeException('Envoi vide ou trop volumineux. Créez le relevé seul puis ajoutez les pièces en petits lots.');
@@ -308,5 +308,5 @@ function raImportForm($accounts,$s){
         '.($append?raAnalyzedFiles($s):'').'<ul id="raFileList"></ul></section></div>
         <input type="hidden" name="pdfdata"><input type="hidden" name="analyse" value="1">
         <input type="hidden" name="docdata"><div class="ra-bottom"><small>Le relevé PDF original, les justificatifs et les données extraites sont conservés dans Dolibarr.</small><button type="submit" aria-describedby="raWhy" class="button" disabled>'.($append?'Analyser les nouvelles pièces':'Créer et analyser').'</button></div><div id="raWhy" role="status"></div><output></output>
-        </form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/read.js',1)).'?v=0190"></script>';
+        </form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/read.js',1)).'?v=0202"></script>';
 }

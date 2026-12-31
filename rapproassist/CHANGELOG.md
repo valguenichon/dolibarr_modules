@@ -1,3 +1,21 @@
+# Rapproassist 0.20.2
+
+- Affichage des fichiers reçus et traités, de la lecture PDF et de la progression OCR durant la transmission progressive sur les navigateurs compatibles avec les fenêtres contextuelles HTML (Popover).
+- Initialisation du moteur OCR pendant la préparation de la première page à reconnaître.
+
+# Rapproassist 0.20.1
+
+- Isolation du lecteur PDF des justificatifs pour que leur analyse progressive ne perturbe plus la lecture des relevés de plusieurs pages.
+
+# Rapproassist 0.20.0
+
+- Analyse progressive en mémoire si DoliDrive Connect annonce la fonctionnalité progressive. Le lot complet est ajouté une seule fois après confirmation du transfert.
+- Conservation du parcours par lot avec les anciens connecteurs et des imports locaux sans connecteur.
+
+# Rapproassist 0.19.1
+
+- Présélection des catégories concordantes à l’ouverture du brouillon. Suppression des suggestions identiques et conservation des choix manuels.
+
 # Rapproassist 0.19.0
 
 - Pour les opérations sans candidat, proposition en un clic à partir des 12 mois précédents du compte. Chaque champ proposé doit faire consensus parmi les lignes rapprochées au même nom normalisé et de même sens. Le mode et la catégorie doivent être disponibles et non renseignés.

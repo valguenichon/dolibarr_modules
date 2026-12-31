@@ -42,9 +42,10 @@ function raConnectorUI(){
             'maxFiles'=>min(100,$limits['count']),'maxFileBytes'=>min($limits['file'],$total),'maxTotalBytes'=>$total];
         $features=method_exists(Api::class,'supports');
         if($features&&Api::supports('directPicker')) $options['directPicker']=true;
+        if($features&&Api::supports('progressive')) $options['progressive']=true;
         $button=Api::button('rapproassist',$options);
         if($button!==''&&$features&&Api::supports('dolidriveconnect:open')){
-            return '<div data-ra-open-event>'.$button.'</div>';
+            return '<div data-ra-open-event'.(!empty($options['progressive'])?' data-ra-progressive':'').'>'.$button.'</div>';
         }
         return $button;
     }catch(Throwable $e){return '';}

@@ -24,7 +24,8 @@ const rules=[
 export function setupCategory(row,field){
  const select=row.querySelector('[data-category]'),button=row.querySelector('[data-suggest]')
  const options=Array.from(select.options).slice(1).map(o=>({id:o.value,label:o.text,name:normalize(o.text)}))
- function suggest(){
+ const history=row.querySelector('[data-history]')
+ function suggest(initial=false){
   button.hidden=true
   if(select.value!=='0')return
   const label=normalize(field.value)
@@ -34,6 +35,25 @@ export function setupCategory(row,field){
    (name.length>=4&&(' '+label+' ').includes(' '+name+' ')))
   if(candidates.length!==1)return
   const candidate=candidates[0]
+  if(initial && history){
+   const proposal=JSON.parse(history.dataset.history)
+   if(String(proposal.category)===candidate.id){
+    if(select.dataset.cleared!=='1'){
+     select.value=candidate.id
+     select.dataset.autoCategory='1'
+    }
+    // Preserve independent suggestions for the wording or payment mode.
+    delete proposal.category
+    const titles=JSON.parse(history.dataset.titles)
+    delete titles.category
+    if(!Object.keys(proposal).length)history.remove()
+    else{
+     history.dataset.history=JSON.stringify(proposal)
+     history.textContent='Historique · '+Object.values(titles).join(' · ')+' — Appliquer'
+    }
+    if(select.value!=='0')return
+   }
+  }
   button.textContent='Proposition · '+candidate.label
   button.title='Appliquer cette catégorie'
   button.onclick=()=>{
@@ -42,8 +62,19 @@ export function setupCategory(row,field){
   }
   button.hidden=false
  }
- field.addEventListener('input',suggest)
- select.addEventListener('change',suggest)
- suggest()
+ field.addEventListener('input',()=>suggest())
+ select.addEventListener('change',()=>{
+  // Keep a deliberate reset even when it happens before the first autosave.
+  if(select.value==='0'&&!row.querySelector('[data-reset-category]')){
+   const reset=document.createElement('input')
+   reset.type='hidden'
+   reset.name=select.name.replace('category[','clearedCategory[')
+   reset.dataset.resetCategory='1'
+   reset.value='1'
+   select.after(reset)
+  }
+  suggest()
+ })
+ suggest(true)
  return select
 }

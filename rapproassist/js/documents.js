@@ -1,4 +1,3 @@
-import {getDocument} from './pdf.min.js'
 const asset=file=>new URL('./ocr/'+file,import.meta.url).href
 function amounts(text){
  const normalized=text.normalize('NFKC').replace(/(\d)\s*([,.])\s*(\d{2})\b/g,'$1$2$3')
@@ -13,16 +12,25 @@ function amounts(text){
  }
  return [...result]
 }
-function timed(task){
+function timed(task,signal){
  let timer
  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),45000)})
- return Promise.race([task,timeout]).finally(()=>clearTimeout(timer))
+ let cancel
+ const stopped=new Promise((_,reject)=>{
+  cancel=()=>reject(Error('cancel'))
+  if(signal.aborted)cancel()
+  else signal.addEventListener('abort',cancel,{once:true})
+ })
+ return Promise.race([task,timeout,stopped]).finally(()=>{
+  clearTimeout(timer)
+  signal.removeEventListener('abort',cancel)
+ })
 }
-export async function documents(files,progress=()=>{}){
- const docs=[]
+export function reader(signal=new AbortController().signal){
+ let progress
  let worker,broken=false,pageNo=1,pages=1
  function update(stage,fraction=0){
-  progress(docs.length,files.length,pageNo,pages,stage,fraction)
+  if(!signal.aborted)progress(pageNo,pages,stage,fraction)
  }
  function logger(event){
   if(!broken&&event.status==='recognizing text'&&Number.isFinite(event.progress)){
@@ -30,29 +38,52 @@ export async function documents(files,progress=()=>{}){
    update('Reconnaissance OCR · '+Math.floor(part*100)+' %',part)
   }
  }
+ let starting
+ function initialize(){
+  if(!starting){
+   update('Initialisation de l’OCR')
+   starting=import('./ocr/tesseract.esm.min.js').then(async({default:T})=>{
+    signal.throwIfAborted()
+    const creating=T.createWorker('fra',1,{workerPath:asset('worker.min.js'),workerBlobURL:false,corePath:asset('tesseract-core-lstm.wasm.js'),langPath:asset('').replace(/\/$/,''),cacheMethod:'none',logger,errorHandler:()=>{}})
+    try{worker=await timed(creating,signal)}
+    catch(e){creating.then(w=>w.terminate()).catch(()=>{});throw e}
+   }).catch(()=>{broken=true})
+  }
+  return starting
+ }
  async function ocr(image){
-  update(worker?'Reconnaissance OCR':'Initialisation de l’OCR')
+  signal.throwIfAborted()
+  await initialize()
+  signal.throwIfAborted()
   if(broken)throw Error('ocr')
+  update('Reconnaissance OCR')
   try{
-   if(!worker){
-    const {default:T}=await import('./ocr/tesseract.esm.min.js')
-    worker=await timed(T.createWorker('fra',1,{workerPath:asset('worker.min.js'),workerBlobURL:false,corePath:asset('tesseract-core-lstm.wasm.js'),langPath:asset('').replace(/\/$/,''),cacheMethod:'none',logger,errorHandler:()=>{}}))
-   }
-   return (await timed(worker.recognize(image))).data.text
+   return (await timed(worker.recognize(image),signal)).data.text
   }catch{broken=true;throw Error('ocr')}
  }
- try{
-  for(const file of files){
+ async function read(file,reportProgress){
+   progress=reportProgress
+   signal.throwIfAborted()
    const found=new Set(), modes=new Set()
    const report=text=>{for(const n of amounts(text))found.add(n)}
-   let pdf
+   let pdf,loading
+   const cancelPdf=()=>loading?.destroy().catch(()=>{})
    pageNo=pages=1
    update('Ouverture du fichier')
    try{
     if(file.size>25000000)throw Error('size')
     if(/\.pdf$/i.test(file.name)){
-     pdf=await getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise
+     // PDF.js 5.4 shares PagesMapper across documents in one module instance.
+     // A distinct module URL isolates sequential receipts from the bank reader.
+     const {getDocument,GlobalWorkerOptions}=await import('./pdf.min.js?ra-receipts=1')
+     GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.js',import.meta.url).href
+     const data=await file.arrayBuffer()
+     signal.throwIfAborted()
+     loading=getDocument({data,isEvalSupported:false})
+     signal.addEventListener('abort',cancelPdf,{once:true})
+     pdf=await loading.promise
      for(let i=1;i<=pdf.numPages;i++){
+      signal.throwIfAborted()
       pageNo=i;pages=pdf.numPages
       update("Lecture du texte")
       const page=await pdf.getPage(i)
@@ -60,7 +91,9 @@ export async function documents(files,progress=()=>{}){
       if(amounts(text).length){
        report(text);modes.add('PDF')
       }else{
-       update("Préparation de l’image")
+       // Initialize Tesseract while PDF.js renders the first scanned page.
+       update('Préparation de l’image pour l’OCR')
+       initialize()
        const size=page.getViewport({scale:1})
        const viewport=page.getViewport({scale:2200/Math.max(size.width,size.height)})
        const canvas=document.createElement('canvas')
@@ -76,10 +109,13 @@ export async function documents(files,progress=()=>{}){
     }else modes.add('Format non pris en charge')
    }catch(e){
     modes.add(e.message==='ocr'?'OCR indisponible':e.message==='size'?'Plus de 25 Mo':e.name==='PasswordException'?'PDF protégé':'Lecture incomplète')
-   }finally{if(pdf)await pdf.destroy()}
+   }finally{
+    signal.removeEventListener('abort',cancelPdf)
+    if(loading&&!signal.aborted)await loading.destroy().catch(()=>{})
+   }
    update(found.size?"Montants détectés":"Pièce à vérifier",1)
-   docs.push([file.name,[...found],Array.from(modes).join(' + ')])
-  }
- }finally{if(worker)await worker.terminate()}
- return docs
+   signal.throwIfAborted()
+   return [file.name,[...found],Array.from(modes).join(' + ')]
+ }
+ return {read,close:async()=>{await starting;if(worker)await worker.terminate()}}
 }

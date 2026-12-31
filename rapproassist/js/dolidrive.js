@@ -1,13 +1,18 @@
+import {prepare} from './progressive.js?v=0202'
 // The connector owns the dialog, authentication and download. Only File objects enter the queue.
 export function setupConnector(form,selection,status){
  const source=form.querySelector('#raSource')
  if(!source?.children.length)return
  const review=document.querySelector('#raChoices')
+ let batch=null,receiving=false
  let active=false, replay=false, returning=false
  function sync(token){
   if(token)document.querySelectorAll('#raImport,#raChoices,#raDraftActions form').forEach(f=>f.elements.token.value=token)
  }
  function release(added=false){
+  batch?.finish(null)
+  batch=null
+  receiving=false
   active=false
   if(review)review.inert=false
   form.removeAttribute('aria-busy')
@@ -20,6 +25,7 @@ export function setupConnector(form,selection,status){
    return false
   }
   active=true
+  receiving=true
   selection.pause()
   form.setAttribute('aria-busy','true')
   if(review)review.inert=true
@@ -27,12 +33,12 @@ export function setupConnector(form,selection,status){
  }
  async function reserve(){
   if(!lock())return false
-  if(review&&(!review.flushDraft||!await review.flushDraft())){
-   status.textContent='Vérifiez la sauvegarde du relevé.'
-   release()
-   return false
-  }
-  return true
+  try{
+   if(!review||await review.flushDraft?.())return true
+  }catch{}
+  status.textContent='Vérifiez la sauvegarde du relevé.'
+  release()
+  return false
  }
  function bind(){
   const button=source.querySelector('[data-ddc-v1]')
@@ -50,7 +56,12 @@ export function setupConnector(form,selection,status){
      event.preventDefault()
      return
     }
-    queueMicrotask(()=>{if(event.defaultPrevented&&active)release()})
+    const context=button.closest('[data-ra-progressive]')?prepare(selection,status,JSON.parse(form.dataset.limits)):null
+    batch=context
+    queueMicrotask(()=>{if(event.defaultPrevented&&batch===context)release()})
+   })
+   button.addEventListener('dolidriveconnect:file',({detail})=>{
+    if(receiving&&detail?.version===1)batch?.receive(detail)
    })
   }
   // Keep the original user click for 0.8 unless pending edits must first be saved.
@@ -65,12 +76,13 @@ export function setupConnector(form,selection,status){
    try{button.click()}finally{replay=false}
   },true)
   button.addEventListener('dolidriveconnect:result',async({detail})=>{
-   if(!active)return
-   sync(form.elements.token.value)
+   if(!active||!receiving)return
+   receiving=false
    let added=false
    try{
+    sync(form.elements.token.value)
     if(detail?.version!==1)throw Error('Version du sélecteur incompatible.')
-    if(detail.status==='cancel')return
+    if(detail.status==='cancel'){status.textContent='';return}
     if(detail.status!=='ok'){
      status.textContent=detail.error||'Sélection indisponible.'
      retry()
@@ -79,6 +91,10 @@ export function setupConnector(form,selection,status){
     const files=detail.files
     if(!Array.isArray(files)||!files.length||!files.every(f=>f instanceof File&&/\.(pdf|jpg|jpeg|png)$/i.test(f.name)&&f.size))throw Error('Lot de justificatifs invalide.')
     added=await selection.addDrive(files)
+    if(added&&batch){
+     const retained=new Set(selection.receipts())
+     batch.finish(files.filter(file=>retained.has(file)))
+    }
    }catch(e){status.textContent=e.message}
    finally{release(added)}
   })

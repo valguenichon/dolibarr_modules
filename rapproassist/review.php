@@ -11,6 +11,8 @@ function raSaveReview($s,$plan,$post,$modes,$categories){
     foreach($plan as $i=>$_){
         $cat=$post['category'][$i]??'';
         if(!is_string($cat)||!ctype_digit($cat)||!isset($categories[(int)$cat])) throw new RuntimeException('Catégorie indisponible, ligne '.($i+1));
+        if((int)$cat) unset($s['clearedCategories'][$i]);
+        elseif(isset($post['clearedCategory'][$i])) $s['clearedCategories'][$i]=true;
         $s['categories'][$i]=(int)$cat;
         $value=$post['decision'][$i]??null;
         if(!in_array($value,['','match','both','create'],true)) throw new RuntimeException('Décision absente ou inconnue, ligne '.($i+1));
@@ -105,7 +107,7 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
         echo '</td><td><select data-pay aria-label="Mode ligne '.$n.'" name="pay['.$i.']"><option value="">Choisir</option>';
         foreach($modes as $code=>$title) echo '<option value="'.$code.'"'.($op['mode']===$code?' selected':'').'>'.$title.'</option>';
         echo '</select><small data-vir>Vérifier le bénéficiaire</small><label data-check>N° chèque <input size="10" maxlength="20" name="cheque['.$i.']" value="'.raH($op['check']).'"></label>';
-        echo '<select data-category autocomplete="off" aria-required="true" aria-label="Catégorie ligne '.$n.'" name="category['.$i.']">';
+        echo '<select data-category data-cleared="'.(int)!empty($s['clearedCategories'][$i]).'" autocomplete="off" aria-required="true" aria-label="Catégorie ligne '.$n.'" name="category['.$i.']">';
         foreach($categories as $cat=>$text) echo '<option value="'.$cat.'"'.(($s['categories'][$i]??0)===$cat?' selected':'').'>'.raH($text).'</option>';
         echo '</select><button type="button" data-suggest hidden></button></td><td>';
         $opts=[''=>'À examiner','missing'=>'Pièce manquante','exempt'=>'Non requise'];
@@ -140,5 +142,5 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
         echo '</td></tr>';
     }
     echo '</tbody></table></div>';
-    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0190"></script>';
+    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0191"></script>';
 }

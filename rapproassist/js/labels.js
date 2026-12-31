@@ -1,4 +1,4 @@
-import {setupCategory} from './categories.js?v=0180'
+import {setupCategory} from './categories.js?v=0191'
 document.querySelectorAll('[data-ra-piece]').forEach(select=>{
  select.value=select.dataset.initial
  const row=select.closest('tr')
@@ -170,6 +170,8 @@ for(const type of ['input','change'])review.addEventListener(type,event=>{
  const field=event.target
  if(field.name && field.name!=='verified' && (type==='input'?field.tagName==='INPUT':field.tagName==='SELECT'))scheduleSave()
 })
+// One save for all matching categories after the form has been initialized.
+if(review.querySelector('[data-auto-category]'))scheduleSave()
 window.addEventListener('beforeunload',event=>{
  if(dirty||saving){event.preventDefault();event.returnValue=true}
 })
@@ -219,7 +221,7 @@ document.querySelector('#raPreview')?.addEventListener('click',async event=>{
 })
 
 // Only an explicit click may change a draft. Invalidate stale proposals on editing.
-for(const button of document.querySelectorAll('[data-history]')){
+for(const button of review.querySelectorAll('[data-history]')){
  const row=button.closest('tr')
  const fields={label:row.querySelector('input[type=text]'),category:row.querySelector('[data-category]'),mode:row.querySelector('[data-pay]')}
  const proposal=JSON.parse(button.dataset.history)

@@ -218,5 +218,5 @@ export function setupFiles(form,input,submit,status,append,busy,reset,setManual)
  function stopTimer(){clearTimeout(launchTimer)}
  function pause(){stopTimer();paused=true;picker.disabled=true;update()}
  function resume(added){paused=false;picker.disabled=false;update();if(added)scheduleAnalysis()}
- return {update,receipts,origin,capacity,pause,resume,stopTimer,addDrive:docs=>add(docs,'Drive'),ready:()=>!paused&&!busy()&&!pending}
+ return {digest,seen:()=>new Set([...known,...files.map(f=>hashes.get(f)).filter(Boolean)]),update,receipts,origin,capacity,pause,resume,stopTimer,addDrive:docs=>add(docs,'Drive'),ready:()=>!paused&&!busy()&&!pending}
 }

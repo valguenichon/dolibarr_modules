@@ -1,4 +1,4 @@
-# Rapproassist 0.18.0 et DoliDrive Connect
+# Rapproassist 0.20.0 et DoliDrive Connect
 
 ## Activation
 
@@ -30,3 +30,9 @@ Si la référence du sélecteur expire, actualiser la connexion. Les sélections
 - Rouvrir le mois, ajouter un fichier renommé identique et deux homonymes différents. Vérifier les origines, les choix et la détection des doublons. Contrôler un scan JPEG avec OCR.
 - Tester le refus Google, une référence expirée et une sélection trop volumineuse. Vérifier que les fichiers locaux restent disponibles.
 - Simuler sans confirmer d’écriture réelle. Contrôler l’absence de copie dans la GED.
+
+## Analyse progressive
+
+Avec DoliDrive Connect 0.9.0, l’option est demandée automatiquement si l’API annonce la capacité progressive. Les PDF et images sont traités dans le navigateur, une pièce à la fois, dès leur réception. La liste du brouillon change uniquement après réception du lot final et contrôle des limites. En cas d’annulation ou d’erreur du transfert, le travail provisoire est abandonné. Les modifications antérieures du brouillon sont sauvegardées avant l’ouverture du sélecteur.
+
+L’ordre retenu est celui de la sélection. Les fichiers locaux, les doublons et les versions antérieures du connecteur restent pris en charge. Sans événement anticipé, l’analyse suit le parcours habituel.

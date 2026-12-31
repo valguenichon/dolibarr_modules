@@ -1,4 +1,4 @@
-import {read,cents} from './statement.js?v=0190'
+import {read,cents} from './statement.js?v=0202'
 const form=document.querySelector('#raImport'), input=form.elements.statement
 const status=form.querySelector('output'), append=form.dataset.append==='1'
 // Display work measured within each stage. The server does not expose a percentage.
@@ -17,10 +17,10 @@ form.append(panel,status)
 status.setAttribute('role','status')
 let busy=false,timer,started,lockedFields=[]
 const submitButton=form.querySelector('button[type=submit]')||form.querySelector('button')
-import {setupFiles,looksBank} from './files.js?v=0180'
+import {setupFiles,looksBank} from './files.js?v=0200'
 const selection=setupFiles(form,input,submitButton,status,append,()=>busy,reset,setManual)
 const buttonText=submitButton.textContent
-import {setupConnector} from './dolidrive.js?v=0190'
+import {setupConnector} from './dolidrive.js?v=0202'
 setupConnector(form,selection,status)
 function stage(title,info,fraction){
  if(!busy)return
@@ -132,7 +132,7 @@ form.addEventListener('submit',async e=>{
     stage(title,files[done].name+' · page '+page+' sur '+pages+' · '+phase,(done+(page-1+part)/pages)/total)
    }
    if(files.length)onDocument(0,files.length,1,1,'Chargement du lecteur',0)
-   const docs=files.length?await (await import('./documents.js?v=0190')).documents(files,onDocument):[]
+   const docs=files.length?await (await import('./progressive.js?v=0202')).documents(files,onDocument):[]
    form.elements.docdata.value=JSON.stringify(docs)
    form.elements.account.disabled=false
   }

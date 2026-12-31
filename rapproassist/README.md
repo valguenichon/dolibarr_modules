@@ -1,6 +1,8 @@
-# Rapproassist 0.19.0 — validation bancaire après simulation
+# Rapproassist 0.20.2 — validation bancaire après simulation
 
 ## Suggestions de l’historique
+
+Quand l’historique et le libellé désignent la même catégorie, le brouillon la présélectionne et l’enregistre. Elle reste modifiable. En cas de divergence, choisissez la suggestion souhaitée ou une autre catégorie. Un choix manuel, y compris le retour à « Choisir une catégorie », est conservé.
 
 « Historique » propose les valeurs concordantes des écritures rapprochées du même compte sur les 12 mois précédents. Vérifiez le libellé, la catégorie et le mode proposés avant de cliquer sur « Appliquer ». Les informations sont relues à l’ouverture du brouillon. Une écriture renommée sans nom commun avec le relevé ne peut pas être reconnue par ce mécanisme.
 

@@ -39,5 +39,5 @@ function raHistoryButton($history,$op,$original,$suggested,$category,$modes,$cat
         }
         $fields[$field]=$value;
     }
-    if($fields) echo '<button type="button" data-history="'.raH(json_encode($fields)).'">Historique · '.raH(implode(' · ',$titles)).' — Appliquer</button>';
+    if($fields) echo '<button type="button" data-titles="'.raH(json_encode(array_combine(array_keys($fields),$titles))).'" data-history="'.raH(json_encode($fields)).'">Historique · '.raH(implode(' · ',$titles)).' — Appliquer</button>';
 }
