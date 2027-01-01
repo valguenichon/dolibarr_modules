@@ -1,5 +1,17 @@
 # Historique de Rapproassist
 
+## 0.22.1
+
+- Aperçu et récupération des écritures rapprochées des douze derniers mois du compte, sans doublons ni modification des écritures ou des règles privées.
+- Distinction entre justificatif inconnu et décision explicite de dispense.
+
+## 0.22.0
+
+- Reconnaissance des références variables et suggestions indépendantes par champ sur douze mois, avec pondération des corrections récentes.
+- Administration privée des associations par compte, désactivation par champ, oubli et remise à zéro.
+- Dispense permanente facultative sans pièce correspondante. Les dispenses apprises restent à confirmer.
+- Lecture des habitudes et brouillons existants, suppression des suggestions de catégorie identiques.
+
 ## 0.21.3
 
 - Décisions mensuelles et bouton de simulation déplacés sous le tableau des opérations.

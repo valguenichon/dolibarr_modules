@@ -1,4 +1,4 @@
-# Rapproassist 0.21.3
+# Rapproassist 0.22.1
 
 [Historique des versions](CHANGELOG.md)
 
@@ -6,13 +6,31 @@ Rapproassist permet de préparer un rapprochement bancaire mensuel, d’associer
 
 ## Habitudes de saisie
 
-Après un rapprochement confirmé dans Rapproassist, le module peut reconnaître le libellé bancaire d’origine même si le bénéficiaire a été renommé dans Dolibarr. Une première occurrence donne une suggestion. Après deux mois distincts concordants, le module peut préremplir le libellé à montant identique et compléter une catégorie ou un mode manquant. Les modes détectés sur le relevé restent prioritaires. Les catégories concordantes entre le libellé et l’historique restent présélectionnées. En cas de conflit, vérifiez les propositions.
+### Mise à jour depuis la 0.21.3 ou la 0.22.0
 
-Si les mêmes opérations à montant identique ont été validées sans justificatif requis pendant au moins deux mois et qu’aucune pièce ne correspond, cliquez sur « Historique · Non requise — Appliquer » pour reprendre ce choix. Le module ne valide aucune opération à votre place.
+Sauvegarder le répertoire de données privé de Rapproassist et la base. Déployer `module_rapproassist-0.22.1.zip` dans Configuration → Modules/Applications, puis rouvrir le module et actualiser la page sans cache. Aucune migration SQL. Les brouillons et associations de la 0.21.3 restent lisibles. Vérifier les premiers résultats en simulation.
 
-Les suggestions utilisent les écritures rapprochées du compte sur les 12 mois précédents. Seuls les rapprochements confirmés avec cette version ou une version ultérieure créent des associations entre noms différents. La simulation et la suppression du brouillon ne modifient pas les habitudes.
+### Récupérer l’historique
 
-Chaque utilisateur dispose d’un fichier habits-<compte>.dat dans son dossier privé Rapproassist par entité. Il contient les identifiants des lignes, une empreinte du libellé normalisé et du sens, le mois, le montant en centimes et le choix de dispense. Le fichier conserve une fenêtre de 12 mois à partir du dernier mois appris, même après clôture du brouillon. Pour réinitialiser ces associations, l’administrateur peut retirer le fichier du compte concerné hors validation. Les libellés, modes et catégories sont relus dans Dolibarr.
+Dans **Configuration de Rapproassist → Apprentissages → Gérer mes habitudes**, sélectionner le compte, cliquer sur **Afficher** puis **Récupérer l’historique**. Vérifier les groupes proposés avant de confirmer. L’aperçu couvre le dernier mois rapproché et les onze mois précédents, sans dates futures. Le module ignore les lignes déjà mémorisées, les chèques, les remboursements identifiés et les libellés inexploitables. Une seule occurrence peut alimenter une suggestion.
+
+Seule la mémoire privée du compte est complétée. Les catégories et modes sont relus dans Dolibarr. Un ancien libellé bancaire remplacé dans Dolibarr ne peut pas être reconstitué. Aucune dispense de justificatif n’est déduite. Une nouvelle récupération peut réintégrer des lignes oubliées volontairement. Les écritures du mois en cours de préparation ou des mois suivants ne servent pas à prédire ce mois.
+
+### Suggestions
+
+Les écritures rapprochées des douze mois précédant le relevé alimentent des suggestions distinctes de libellé, de catégorie et de mode de paiement. Les trois derniers mois ont plus de poids. Chaque écriture compte une fois, même avec plusieurs catégories. Les références finales identifiées (REF, mandat, facture) peuvent varier. Le sens de l’opération et le mode détecté distinguent les associations privées. Les anciennes empreintes restent reconnues sur leur libellé d’origine. Les nouvelles variantes se regroupent après rapprochement avec cette version.
+
+Une occurrence donne une piste. Plusieurs occurrences dans un même mois peuvent donner une suggestion probable. Deux mois concordants peuvent suffire au préremplissage, même à montant variable. En cas de conflit, une valeur doit réunir au moins 60 % des voix pondérées et être cohérente avec le dernier mois observé. Un préremplissage exige alors 80 % et trois mois observés concordants en dernier lieu. À égalité le module s’abstient. Le survol du bouton Historique indique le niveau le plus prudent des propositions regroupées.
+
+Le mode détecté sur le relevé, les libellés enrichis par une pièce et les corrections du brouillon restent prioritaires. Une suggestion historique de catégorie en conflit avec le libellé reste à confirmer. Les chèques et remboursements sont exclus des associations automatiques. Une dispense répétée sur deux mois à montant identique est proposée manuellement si aucune pièce ne correspond.
+
+### Gérer mes habitudes
+
+Ouvrir **Configuration de Rapproassist → Apprentissages → Gérer mes habitudes**. Sélectionner le compte puis ouvrir **Modifier** sur une ligne. Le libellé affiché est celui de la dernière écriture rapprochée du groupe. Les corrections sont privées pour l’utilisateur, l’entité et le compte. On peut définir un libellé préféré, une catégorie ou un mode de secours, désactiver les suggestions historiques champ par champ et oublier une association.
+
+La case de dispense permanente suivie d’un enregistrement explicite préremplit « Non requise » pour les nouvelles opérations reconnues sans indice de pièce, même si le montant varie. Réserver ce réglage aux bénéficiaires pour lesquels cette dispense est réellement systématique. Le choix reste modifiable avant simulation.
+
+Les rapprochements confirmés enregistrent les associations dans `habits-<compte>.dat` sous le dossier privé de l’utilisateur, avec une fenêtre de douze mois à partir du dernier mois appris. Les choix explicites sont conservés dans `preferences-<compte>.dat` jusqu’à suppression. Protéger ces fichiers comme les brouillons. La réinitialisation efface les deux mémoires du compte sélectionné. Les écritures natives restent consultées pour les suggestions. La simulation et la création seule n’apprennent rien.
 
 ## Justificatifs
 

@@ -1,4 +1,4 @@
-import {setupCategory} from './categories.js?v=0210'
+import {setupCategory} from './categories.js?v=0220'
 document.querySelectorAll('[data-ra-piece]').forEach(select=>{
  select.value=select.dataset.initial
  const row=select.closest('tr')
@@ -248,9 +248,17 @@ for(const button of review.querySelectorAll('[data-history]')){
  const row=button.closest('tr')
  const fields={label:row.querySelector('input[type=text]'),category:row.querySelector('[data-category]'),mode:row.querySelector('[data-pay]')}
  const proposal=JSON.parse(button.dataset.history)
+ const titles=JSON.parse(button.dataset.titles)
  const dismiss=()=>button.hidden=true
- for(const key of Object.keys(proposal))fields[key].addEventListener(key==='label'?'input':'change',dismiss)
- row.querySelector('[data-ra-piece]').addEventListener('change',dismiss)
+ function discard(key){
+  delete proposal[key]
+  delete titles[key]
+  button.dataset.history=JSON.stringify(proposal)
+  if(!Object.keys(proposal).length)dismiss()
+  else button.textContent='Historique · '+Object.values(titles).join(' · ')+' — Appliquer'
+ }
+ for(const key of Object.keys(proposal))fields[key].addEventListener(key==='label'?'input':'change',()=>discard(key))
+ row.querySelector('[data-ra-piece]').addEventListener('change',()=>discard('label'))
  button.addEventListener('click',()=>{
   if(button.hidden)return
   dismiss()

@@ -89,13 +89,18 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
         $repeat=$op['repeat'];
         $original=$op['label'];
 
-        $group=$candidate?[]:raHabitGroup($s['history']??[],$original,$op['amount']);
-        $recurring=count($group['months']??[])>=2;
-        $fixed=raRecurring($group,$op['amount'])&&!empty($group['exempt']);
+        $advice=$candidate||empty($s['history'])?[]:raAdvice($s['history'],$original,$op['amount']);
+        $fresh=!isset($s['draft'][$i]);
+        $learned=$offers=$titles=$levels=[];
+        $exemption=$advice['exempt'][1]??0;
         $hints=raSuggestions($s['rows'][$i],$s['docs']);
         $choice=$s['choices'][$i]??null;
         // Earlier drafts stored the untouched placeholder as an empty string.
         if($choice===null||($choice===''&&empty($s['explicitChoices']))) $choice=raDefaultPiece($hints);
+        if($fresh&&$exemption===3&&!$hints&&$choice==='missing'&&!isset($s['choices'][$i])){
+            $choice='exempt';
+            $learned[]='dispense explicite';
+        }
         $piece=match($choice){
             ''=>'À examiner','missing'=>'Pièce manquante','exempt'=>'Non requise',
             default=>$s['docs'][(int)substr($choice,3)][0]??'À vérifier'
@@ -103,21 +108,31 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
         [$suggested]=raCaption($original,str_starts_with($choice,'doc')?$piece:'');
         $op['label']=$suggested;
         $op=($s['draft'][$i]??[])+$op;
-        $learned=[];
-        if($fixed&&!isset($s['draft'][$i])&&count($group['label'])===1){
-            $prior=array_key_first($group['label']);
-            if(is_string($prior)&&$prior!==$suggested&&$suggested===raCaption($original)[0]&&
-                preg_match('/^[^<>\x00-\x1F]{1,200}$/uD',$prior)&&
-                !preg_match('/\b(?:remb\w*|achat)\b|\d{2}[.\/-]\d{2}/iu',$prior.' '.$suggested)){
-                $op['label']=$prior;
-                $learned[]='libellé';
+        $recurring=false;
+        foreach(['label','mode','category'] as $field){
+            if(!isset($advice[$field]))continue;
+            [$value,$level]=$advice[$field];
+            if($field==='label'){
+                if(!$fresh||$suggested!==raCaption($original)[0]||$value===$suggested||
+                    !is_string($value)||preg_match('/\b(?:r[eé]f(?:[eé]rence)?\.?|mandat|facture|n[°º])\s*[:#-]?\s*(?=[a-z0-9_-]*\d)[a-z0-9_-]{4,}$/iu',$value)||!preg_match('/^[^<>\x00-\x1F]{1,200}$/uD',$value)||
+                    preg_match('/\b(?:remb\w*|achat)\b|\d{2}[.\/-]\d{2}/iu',$value)||
+                    preg_match('/\bremb/iu',$suggested))continue;
+                $title=$value;
+            }elseif($field==='mode'){
+                if(!$fresh||$op['mode']!==''||$value==='CHQ'||!isset($modes[$value]))continue;
+                $title=$modes[$value];
+            }else{
+                if(!empty($s['categories'][$i])||!empty($s['clearedCategories'][$i])||!isset($categories[$value]))continue;
+                $title=$categories[$value];
+                $recurring=$fresh&&$level===3;
             }
-        }
-        if($recurring&&!isset($s['draft'][$i])&&$op['mode']===''&&count($group['mode'])===1){
-            $mode=array_key_first($group['mode']);
-            if($mode!=='CHQ'&&isset($modes[$mode])){
-                $op['mode']=$mode;
-                $learned[]='mode';
+            if($field!=='category'&&$level===3){
+                $op[$field]=$value;
+                $learned[]=$field==='label'?'libellé':'mode';
+            }else{
+                $offers[$field]=$value;
+                $titles[$field]=$title;
+                $levels[$field]=$level;
             }
         }
         echo '<tr data-entry data-recurring="'.(int)$recurring.'" data-match="'.(int)(bool)$candidate.'" data-repeat="'.(int)$repeat.'"><td><strong>'.date('d/m/Y',strtotime($op['date'])).'</strong><small>Ligne '.$n.'</small></td>';
@@ -125,7 +140,7 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
         echo '<td><input aria-label="Libellé ligne '.$n.'" type="text" maxlength="200" name="caption['.$i.']" value="'.raH($op['label']).'">';
         echo '<small>Relevé · '.raH($original).'</small><button type="button" data-ra-use hidden>Appliquer la proposition</button>';
         if($learned)echo '<small data-learned>Historique · '.implode(' et ',$learned).'</small>';
-        if(!$candidate&&!empty($s['history'])) raHistoryButton($s['history'],$op,$original,$suggested,$s['categories'][$i]??0,$modes,$categories);
+        raHistoryButton($offers,$titles,$levels);
         echo '</td><td><select data-pay aria-label="Mode ligne '.$n.'" name="pay['.$i.']"><option value="">Choisir</option>';
         foreach($modes as $code=>$title) echo '<option value="'.$code.'"'.($op['mode']===$code?' selected':'').'>'.$title.'</option>';
         echo '</select><small data-vir>Vérifier le bénéficiaire</small><label data-check>N° chèque <input size="10" maxlength="20" name="cheque['.$i.']" value="'.raH($op['check']).'"></label>';
@@ -141,7 +156,7 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
             echo '<option data-label="'.raH($proposal).'" value="'.$value.'"'.($value===$choice?' selected':'').'>'.raH($caption).'</option>';
         }
         echo '</select>';
-        if($fixed&&$choice==='missing'&&!$hints&&array_keys($group['exempt'])===[1]){
+        if($exemption&&$choice==='missing'&&!$hints){
             echo '<button type="button" data-exemption>Historique · Non requise — Appliquer</button>';
         }
         echo '<small data-share></small></td><td>';
@@ -171,5 +186,5 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
     if(!$found) echo '<div class="ra-month-actions" role="group" aria-label="Décision pour tout le mois"><span>Décision pour tout le mois</span> <button type="button" data-all="create">Créer</button> <button type="button" data-all="both">Créer et rapprocher</button> <button type="button" data-all="">Effacer les décisions</button> <small>Brouillon uniquement</small></div>';
     echo '<button type="button" id="raPreview" title="Tout le mois · Vérifier avant de confirmer">Simuler la validation bancaire</button></div>';
     echo '<small class="ra-simulation-note">La simulation est sans effet bancaire. Seule la confirmation finale modifie le compte. Chaque ligne doit avoir une catégorie avant toute validation bancaire.</small>';
-    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0211"></script>';
+    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0220"></script>';
 }

@@ -37,7 +37,7 @@ export function setupCategory(row,field){
   if(initial && history){
    const proposal=JSON.parse(history.dataset.history)
    const recurring=row.dataset.recurring==='1'&&!candidates.length&&select.dataset.cleared!=='1'
-   if(proposal.category&&(recurring||String(proposal.category)===candidate?.id)){
+   if(proposal.category&&(recurring||(row.dataset.recurring==='1'&&String(proposal.category)===candidate?.id))){
     if(select.dataset.cleared!=='1'){
      select.value=String(proposal.category)
      select.dataset.autoCategory='1'
@@ -55,6 +55,7 @@ export function setupCategory(row,field){
    }
   }
   if(!candidate)return
+  if(history?.isConnected&&!history.hidden&&String(JSON.parse(history.dataset.history).category)===candidate.id)return
   button.textContent='Proposition · '+candidate.label
   button.title='Appliquer cette catégorie'
   button.onclick=()=>{

@@ -28,5 +28,8 @@ echo '<form method="post"><input type="hidden" name="token" value="'.htmlspecial
 <button class="button" type="submit">Enregistrer</button></td></tr></table></form>
 <p>Ce réglage concerne cette entité. L’import local et les ZIP restent disponibles. La connexion personnelle se gère dans DoliDrive Connect.</p>';
 if(!$ok&&$enabled) echo '<p class="warning">Option enregistrée, accès suspendu tant que le connecteur est indisponible.</p>';
+if(isModEnabled('banque')&&$user->hasRight('banque','lire')){
+    echo '<h3>Apprentissages</h3><a class="button" href="habits.php">Gérer mes habitudes</a>';
+}
 llxFooter();
 $db->close();
