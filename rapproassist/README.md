@@ -1,4 +1,8 @@
-# Rapproassist 0.21.3 — validation bancaire après simulation
+# Rapproassist 0.21.3
+
+[Historique des versions](CHANGELOG.md)
+
+Rapproassist permet de préparer un rapprochement bancaire mensuel, d’associer les justificatifs aux opérations et de simuler la validation avant toute écriture.
 
 ## Habitudes de saisie
 
@@ -112,35 +116,35 @@ Le module embarque PDF.js, Tesseract.js 6.0.1, tesseract.js-core 6.0.0 et fra.tr
 
 Choisir un seul export par analyse, classique ou Money. Détection par contenu. Tests synthétiques SGML et XML, à confirmer sur les exports de La Banque Postale. Une liste EUR, dates DTPOSTED toutes dans le mois, montants signés, NAME et/ou MEMO. Contrôle des FITID non vides répétés dans le fichier uniquement. Aucun contrôle automatique du compte ou des soldes OFX. Comparer les totaux avec le PDF officiel.
 
-## Contrôle des totaux en 0.3.5
+## Contrôle des totaux
 
 Les débits et crédits affichés sont calculés à partir des opérations. Le lecteur vérifie chaque total imprimé reconnu, y compris les totaux séparés ou répétés à l’identique. Un écart de solde, un total contradictoire ou différent du montant calculé bloque l’analyse. En cas de total absent ou non identifiable, un avertissement invite à comparer le PDF original avec les lignes affichées en lecture seule. Une colonne vide n’est jamais assimilée à un zéro imprimé.
 
-## Diagnostic local 0.3.5
+## Diagnostic local
 
 Le diagnostic distingue la détection des dates, opérations, en-têtes et soldes par page. En cas d’échec, copier uniquement le bloc Diagnostic pour le support. Les soldes absents peuvent être recopiés depuis le relevé et restent soumis au contrôle de variation et des totaux identifiés. La lecture du PDF ne crée aucune écriture. Lors d’une analyse réussie, les données extraites sont transmises à votre Dolibarr.
 
-## Lecteur indépendant 0.5.0
+## Lecteur indépendant
 
 Dans un navigateur récent, importer read depuis js/statement.js avec PDF.js et son worker dans le même répertoire. Appeler await read(file, mois) avec un File et un mois AAAA-MM. Les options diagnostic(texte) et missingBalance(champ, titre) sont facultatives. La seconde renvoie un solde en centimes ou undefined.
 
 Le résultat expose operations (date, label, amountCents signé, page, source), opening, closing, delta, checks, warnings et, si reconnus, reference et accountSuffix. Les montants sont en centimes. Le mois est fourni et l’euro présumé. Vérifier la période, le compte, les libellés et la devise sur le document. Le numéro éventuellement extrait ne remplace pas la convention Dolibarr. Pour certains libellés de virement incomplets, la ligne suivante est examinée pour proposer un bénéficiaire. Vérifier systématiquement la proposition sur le PDF. Les autres libellés restent sur une seule ligne. L’identification de la colonne dépend de la géométrie relative des en-têtes. PDF texte uniquement. Le contrôle arithmétique ne garantit pas la complétude. L’aperçu filtrable est réservé au lecteur autonome. Dans Dolibarr, le même moteur alimente le tableau de rapprochement en lecture seule.
 
-## Choix des justificatifs en 0.5.1
+## Choix des justificatifs
 
 Les propositions par montant et les pistes par date restent à vérifier. Pour une pièce sans montant, le lecteur cherche une date AAAAMMJJ, AAAA-MM-JJ ou AAAA_MM_JJ dans son nom et la compare au jour de l’opération ou à la date d’achat par carte. Le module présélectionne la meilleure suggestion unique par montant et date, puis montant, puis date seule si le montant est illisible. À égalité, la ligne reste à examiner. En l’absence d’indice, la pièce est marquée manquante. Les choix enregistrés restent prioritaires. Choisir une pièce par ligne, laisser à examiner ou signaler une pièce manquante ou non requise. Une pièce utilisée sur plusieurs lignes est signalée dès la sélection. Le brouillon est persistant. Il ne joint pas les fichiers aux écritures et ne modifie aucun compte.
 
-## Libellés proposés dans la préparation du mois (0.6.2)
+## Libellés proposés dans la préparation du mois
 
 Le module combine le libellé bancaire et, si son nom suit le modèle date-motif-tiers, le justificatif choisi. Il retire le préfixe ACHAT CB, le mode et la date de carte quand ils sont reconnus. Une mention explicite de remboursement est abrégée en « remb. ». Le libellé final est celui affiché dans ce champ. Les saisies enregistrées en brouillon priment sur les propositions. Vérifier les noms et motifs sur les pièces originales.
 
-## Progression de l’analyse en 0.6.3
+## Progression de l’analyse
 
 La barre mesure l’avancement de chaque étape. Le lecteur indique la page du relevé puis le numéro, le nom et la page du justificatif. Pendant la reconnaissance optique, le pourcentage correspond à la page en cours et dépend des notifications du moteur OCR. Le compteur affiche le temps écoulé depuis le lancement. Une animation sans pourcentage accompagne la requête à Dolibarr. Le bouton Analyser reste désactivé pendant le traitement. Une erreur locale restitue le formulaire pour correction.
 
 
 
-## Stockage des brouillons en 0.9.1
+## Stockage des brouillons
 
 La consultation ne nécessite plus de verrou. Les opérations d’écriture utilisent un répertoire temporaire edition-en-cours dans le dossier privé de l’utilisateur. Le module le libère à la fin de la requête. Seule une demande d’écriture concurrente est bloquée. Les fichiers JSON et les justificatifs de la version 0.9.0 restent utilisables. Le fichier .lock de cette version est ignoré.
 

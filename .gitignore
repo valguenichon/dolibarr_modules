@@ -1,0 +1,17 @@
+# Archives de distribution
+*.zip
+
+# Fichiers temporaires et sauvegardes
+*.tmp
+*.bak
+*.swp
+*~
+__pycache__/
+*.pyc
+
+# Éditeurs et système
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
