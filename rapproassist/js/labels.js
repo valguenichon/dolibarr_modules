@@ -1,3 +1,4 @@
+import {setupReceipts} from './attachments.js?v=0230multi'
 import {setupCategory} from './categories.js?v=0220'
 document.querySelectorAll('[data-ra-piece]').forEach(select=>{
  select.value=select.dataset.initial
@@ -63,6 +64,7 @@ const entries=Array.from(review.querySelectorAll('[data-entry]'),row=>{
  const field=row.querySelector('input[type=text]')
  return {row,piece,action:row.querySelector('[data-action]'),field,category:setupCategory(row,field)}
 })
+const receipts=setupReceipts(review,entries)
 const cards=review.querySelectorAll('[data-check-filter]')
 for(const card of cards)card.addEventListener('click',()=>{
  filter.value=filter.value===card.dataset.checkFilter?'':card.dataset.checkFilter
@@ -70,17 +72,20 @@ for(const card of cards)card.addEventListener('click',()=>{
 })
 function refreshReview(){
  const counts=new Map()
- for(const {piece} of entries)counts.set(piece.value,1+(counts.get(piece.value)||0))
+ entries.forEach(({piece},i)=>{
+  for(const id of piece.value.startsWith('doc')?receipts(i):[piece.value])counts.set(id,1+(counts.get(id)||0))
+ })
  let visible=0, linked=0, missingCategories=0
  const normalize=s=>s.toLowerCase().replace(/\s/g,'').replace(/,/g,'.')
  const term=normalize(search.value)
- for(const {row,piece,field,category} of entries){
+ for(const [i,{row,piece,field,category}] of entries.entries()){
   const uncategorized=!finished&&!(Number(category.value)>0)
   if(uncategorized)missingCategories++
   category?.classList.toggle('ra-unset',uncategorized)
   const v=piece.value, doc=v.startsWith('doc')
   if(doc)linked++
-  row.querySelector('[data-share]').textContent=doc&&counts.get(v)>1?'Pièce partagée · '+counts.get(v)+' lignes':''
+  const shared=receipts(i).filter(id=>counts.get(id)>1)
+  row.querySelector('[data-share]').textContent=shared.length?(shared.length===1?'Pièce partagée · '+counts.get(shared[0])+' lignes':shared.length+' pièces partagées'):''
   const flags={uncategorized,pending:!v,linked:doc,exempt:v==='exempt',missing:v==='missing',repeat:row.dataset.repeat==='1',match:row.dataset.match==='1',new:row.dataset.match==='0'}
   const text=finished?row.textContent:[row.cells[0],row.cells[1],row.cells[2].querySelector('small'),row.cells[5]].map(c=>c.textContent).join(' ')+field.value+' '+piece.selectedOptions[0].text
   row.hidden=!!((filter.value&&!flags[filter.value])||!normalize(text).includes(term))
@@ -113,7 +118,7 @@ review.addEventListener('submit',event=>{
    alert('Terminez l’import ou retirez les fichiers en attente avant de clore le relevé.')
    return
   }
-  const unused=Array.from(document.querySelectorAll('#raAnalyzed [data-doc]')).filter(span=>!entries.some(e=>e.piece.value===span.dataset.doc)).length
+  const unused=Array.from(document.querySelectorAll('#raAnalyzed [data-doc]')).filter(span=>!entries.some((e,i)=>receipts(i).includes(span.dataset.doc))).length
   const warning=unused?'\n'+unused+' fichier(s) non affecté(s) ne seront pas joints.':''
   const missing=entries.filter(e=>['','missing'].includes(e.piece.value)).length
   if(!confirm('Clore le relevé '+review.elements.statementNo.value+' ?\nLe dossier et ses fichiers temporaires non partagés seront supprimés de Rapproassist. Les écritures et les fichiers joints restent dans Dolibarr.'+warning+(missing?'\n'+missing+' ligne(s) sans justificatif ou à examiner.':'')+'\nCette clôture est définitive.'))event.preventDefault()
@@ -212,7 +217,7 @@ for(const form of document.querySelectorAll('#raMenu, #raDraftActions form, #raC
   else indicator.scrollIntoView({block:'center'})
  },true)
 }
-document.querySelector('#raMenu a')?.addEventListener('click',async event=>{
+for(const link of document.querySelectorAll('#raMenu a,.ra-missing a'))link.addEventListener('click',async event=>{
  if(!dirty&&!saving)return
  event.preventDefault()
  const href=event.currentTarget.href
@@ -226,6 +231,7 @@ review.addEventListener('keydown',event=>{
  }
 })
 // Reload the stored month instead of resubmitting the original file upload.
+if(/^#ra-line-\d+$/.test(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
 const monthUrl=new URL(location.href)
 if(monthUrl.searchParams.get('draft')!==review.elements.draft.value){
  monthUrl.searchParams.set('draft',review.elements.draft.value)

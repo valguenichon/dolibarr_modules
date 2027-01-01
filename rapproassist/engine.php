@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/attachments.php';
 function raCents($s) {
     $s=preg_replace('/[\s€\x{00a0}\x{202f}]/u','',$s);
     if(!preg_match('/^([+-]?)(\d{1,11})(?:[,.](\d{1,2}))?$/D',$s,$m))

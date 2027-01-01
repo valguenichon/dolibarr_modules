@@ -3,8 +3,7 @@ function raMoney($amount){
     return number_format($amount/100,2,',',' ').' €';
 }
 function raSaveReview($s,$plan,$post,$modes,$categories){
-    $s['choices']=raReview($s,$post);
-    $s['explicitChoices']=true;
+    raApplyReceipts($s,$post);
     $s['draft']=raDraft($s,$plan,$post,$modes);
     $s['number']=trim($post['statementNo']??'');
     if(!preg_match('~^[A-Za-z0-9_./-]{0,30}$~D',$s['number'])) throw new RuntimeException('Numéro de relevé incorrect.');
@@ -58,6 +57,7 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
     $number=$s['number']??($number!==''?$number:($s['ref']??''));
     echo '<form method="post" action="index.php" id="raChoices">';
     foreach(['draft'=>raKey($s),'token'=>newToken(),'nonce'=>$s['nonce'],'batchKey'=>$s['batchKey']] as $k=>$v) echo '<input type="hidden" name="'.$k.'" value="'.raH($v).'">';
+    raAdditionalInput($s);
     echo '<h3>'.raH($name).' · '.$month.' · '.count($plan).' opérations</h3>';
     echo '<div class="ra-meta">';
     echo '<label>Nom du relevé Dolibarr <input name="statementNo" size="12" maxlength="30" value="'.raH($number).'"></label> ';
@@ -135,7 +135,7 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
                 $levels[$field]=$level;
             }
         }
-        echo '<tr data-entry data-recurring="'.(int)$recurring.'" data-match="'.(int)(bool)$candidate.'" data-repeat="'.(int)$repeat.'"><td><strong>'.date('d/m/Y',strtotime($op['date'])).'</strong><small>Ligne '.$n.'</small></td>';
+        echo '<tr id="ra-line-'.$n.'" data-entry data-recurring="'.(int)$recurring.'" data-match="'.(int)(bool)$candidate.'" data-repeat="'.(int)$repeat.'"><td><strong>'.date('d/m/Y',strtotime($op['date'])).'</strong><small>Ligne '.$n.'</small></td>';
         echo '<td class="ra-money '.($op['amount']<0?'ra-out':'ra-in').'">'.raMoney($op['amount']).'</td>';
         echo '<td><input aria-label="Libellé ligne '.$n.'" type="text" maxlength="200" name="caption['.$i.']" value="'.raH($op['label']).'">';
         echo '<small>Relevé · '.raH($original).'</small><button type="button" data-ra-use hidden>Appliquer la proposition</button>';
@@ -186,5 +186,5 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
     if(!$found) echo '<div class="ra-month-actions" role="group" aria-label="Décision pour tout le mois"><span>Décision pour tout le mois</span> <button type="button" data-all="create">Créer</button> <button type="button" data-all="both">Créer et rapprocher</button> <button type="button" data-all="">Effacer les décisions</button> <small>Brouillon uniquement</small></div>';
     echo '<button type="button" id="raPreview" title="Tout le mois · Vérifier avant de confirmer">Simuler la validation bancaire</button></div>';
     echo '<small class="ra-simulation-note">La simulation est sans effet bancaire. Seule la confirmation finale modifie le compte. Chaque ligne doit avoir une catégorie avant toute validation bancaire.</small>';
-    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0220"></script>';
+    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0230multi"></script>';
 }

@@ -118,7 +118,7 @@ function raPublish($dir,$s){
     if(!is_dir($out)&&dol_mkdir($out)<0) throw new RuntimeException('Dossier bancaire inaccessible.');
     raPublishOriginal($dir,$s,$out);
     $count=0;
-    foreach(array_unique($s['choices']??[]) as $choice){
+    foreach(raSelected($s) as $choice){
         if(!str_starts_with($choice,'doc')) continue;
         $j=(int)substr($choice,3);
         $file=$s['files'][$j]; $hash=$file['hash'];
@@ -134,13 +134,22 @@ function raPublish($dir,$s){
 }
 function raMenu($dir,$accounts,$active){
     $groups=[[],[]];
+    $missing=[];
     $paths=is_dir($dir)?glob($dir.'/*.json'):[];
     if($paths===false) throw new RuntimeException('RA07 · Impossible de lister les brouillons.');
     foreach($paths as $path){
         $key=basename($path,'.json');
         $s=raLoad($dir,$key);
         if(!isset($accounts[$s['id']])) continue;
-        $groups[(int)raFinished($s)][$key]=$s['month'].' · '.$accounts[$s['id']].' · '.raName($s);
+        $done=(int)raFinished($s);
+        $title=$s['month'].' · '.$accounts[$s['id']].' · '.raName($s);
+        $groups[$done][$key]=$title;
+        foreach($s['rows'] as $i=>[$date,$label,$amount]){
+            $choice=$s['choices'][$i]??raDefaultPiece(raSuggestions($s['rows'][$i],$s['docs']));
+            if($choice!=='missing')continue;
+            $missing[$key]['title']=$title.($done?' · Terminé':' · En attente');
+            $missing[$key]['lines'][]=[$i,$date,$s['draft'][$i]['label']??$label,$amount];
+        }
     }
     echo '<form method="get" id="raMenu"><label>Relevés <select name="draft"><option value="">Nouveau relevé</option>';
     foreach(['En attente','Terminés · pièces jointes'] as $i=>$title){
@@ -151,6 +160,19 @@ function raMenu($dir,$accounts,$active){
         echo '</optgroup>';
     }
     echo '</select></label> <button type="submit">Ouvrir</button> <a class="button" href="index.php">Nouveau relevé</a></form>';
+    if($missing){
+        $count=array_sum(array_map(fn($m)=>count($m['lines']),$missing));
+        uasort($missing,fn($a,$b)=>strcmp($b['title'],$a['title']));
+        echo '<details class="ra-missing"><summary>Pièces manquantes · <span>'.$count.'</span></summary>';
+        foreach($missing as $key=>$month){
+            echo '<details><summary>'.raH($month['title']).' · '.count($month['lines']).'</summary>';
+            foreach($month['lines'] as [$i,$date,$label,$amount]){
+                echo '<a href="index.php?draft='.rawurlencode($key).'#ra-line-'.($i+1).'"><span>'.raH(date('d/m/Y',strtotime($date))).' · '.raH($label).'</span><strong>'.raH(raMoney($amount)).'</strong></a>';
+            }
+            echo '</details>';
+        }
+        echo '</details>';
+    }
 }
 
 function raDraftActions($s,$account){
@@ -209,7 +231,7 @@ function raVerifiedCopies($s){
     $out=$conf->bank->dir_output.'/'.(int)$s['id'].'/statement/'.dol_sanitizeFileName($num);
     $paths=[];
     if(!empty($s['statementHash'])) $paths[$s['statementHash']]=raOriginalTarget($out,$s);
-    foreach(array_unique($s['choices']??[]) as $choice){
+    foreach(raSelected($s) as $choice){
         if(!preg_match('/^doc([0-9]+)$/D',$choice,$m)) continue;
         $j=(int)$m[1];
         $paths[$s['files'][$j]['hash']]=raDocumentPath($out,$s,$j);

@@ -53,8 +53,9 @@ function raPublishOriginal($dir,$s,$out){
 function raStoredCandidates($s){
     if(empty($s['summary'])||!empty($s['statementHash'])) return [];
     $found=[];
+    $used=array_flip(raSelected($s));
     foreach($s['files']??[] as $j=>$file){
-        if(($file['origin']??'')==='Drive'||$file['ext']!=='pdf'||in_array('doc'.$j,$s['choices']??[],true)) continue;
+        if(($file['origin']??'')==='Drive'||$file['ext']!=='pdf'||isset($used['doc'.$j])) continue;
         $found[$file['hash']]=$s['docs'][$j][0];
     }
     return $found;
@@ -86,6 +87,11 @@ function raRestoreStatement($dir,$s,$checked=null){
             $n=(int)$m[1];
             if($n===$j) throw new RuntimeException('Retirez le relevé des justificatifs affectés aux opérations avant de le reclasser.');
             if($n>$j) $s['choices'][$i]='doc'.($n-1);
+        }
+        foreach($s['additional']??[] as $i=>$list)foreach($list as $pos=>$value){
+            $n=(int)substr($value,3);
+            if($n===$j)throw new RuntimeException('Retirez le relevé des pièces supplémentaires avant de le reclasser.');
+            if($n>$j)$s['additional'][$i][$pos]='doc'.($n-1);
         }
         array_splice($s['files'],$j,1);
         array_splice($s['docs'],$j,1);

@@ -1,4 +1,4 @@
-# Rapproassist 0.22.1
+# Rapproassist 0.23.0
 
 [Historique des versions](CHANGELOG.md)
 
@@ -6,9 +6,9 @@ Rapproassist permet de préparer un rapprochement bancaire mensuel, d’associer
 
 ## Habitudes de saisie
 
-### Mise à jour depuis la 0.21.3 ou la 0.22.0
+### Mise à jour depuis la 0.22.1
 
-Sauvegarder le répertoire de données privé de Rapproassist et la base. Déployer `module_rapproassist-0.22.1.zip` dans Configuration → Modules/Applications, puis rouvrir le module et actualiser la page sans cache. Aucune migration SQL. Les brouillons et associations de la 0.21.3 restent lisibles. Vérifier les premiers résultats en simulation.
+Sauvegarder le répertoire de données privé de Rapproassist et la base. Déployer `module_rapproassist-0.23.0.zip` dans Configuration → Modules/Applications, puis rouvrir le module et actualiser la page sans cache. Aucune migration SQL. Les brouillons et associations de la 0.21.3 restent lisibles. Vérifier les premiers résultats en simulation.
 
 ### Récupérer l’historique
 
@@ -31,6 +31,17 @@ Ouvrir **Configuration de Rapproassist → Apprentissages → Gérer mes habitud
 La case de dispense permanente suivie d’un enregistrement explicite préremplit « Non requise » pour les nouvelles opérations reconnues sans indice de pièce, même si le montant varie. Réserver ce réglage aux bénéficiaires pour lesquels cette dispense est réellement systématique. Le choix reste modifiable avant simulation.
 
 Les rapprochements confirmés enregistrent les associations dans `habits-<compte>.dat` sous le dossier privé de l’utilisateur, avec une fenêtre de douze mois à partir du dernier mois appris. Les choix explicites sont conservés dans `preferences-<compte>.dat` jusqu’à suppression. Protéger ces fichiers comme les brouillons. La réinitialisation efface les deux mémoires du compte sélectionné. Les écritures natives restent consultées pour les suggestions. La simulation et la création seule n’apprennent rien.
+
+## Gestion des justificatifs
+
+Cette version reprend le moteur de reconnaissance de la 0.22.1. Si une version expérimentale 0.23.x a été installée, sauvegarder les données, remplacer les fichiers du module et actualiser la page sans cache. La version s’identifie par le bouton **＋** dans le tableau.
+
+- Choisir une pièce principale dans la liste habituelle. **＋** ouvre les affectations de la ligne. Choisir une autre pièce déjà importée puis cliquer sur **Ajouter**. La première pièce reste la source du libellé proposé.
+- **Voir** ouvre un PDF ou une image. Le téléchargement reste possible si le navigateur ne dispose pas d’une visionneuse PDF. Pour ajouter un fichier absent de la liste, utiliser la zone de dépôt habituelle.
+- Un même justificatif peut servir sur plusieurs lignes. Les numéros de ligne apparaissent dans la fenêtre et dans la simulation. Une seule copie par fichier est jointe au relevé.
+- **Retirer** supprime le lien sur cette ligne. Si la pièce principale est retirée, la suivante devient principale. Pour déplacer une pièce, la retirer puis la sélectionner sur la ligne voulue. Les documents déjà joints dans Dolibarr sont conservés.
+- **Pièces manquantes** regroupe les lignes marquées manquantes dans les relevés en attente et terminés de cet utilisateur et de cette entité, pour les comptes accessibles. Ouvrir un mois puis une ligne. Le récapitulatif est recalculé au chargement de la page.
+- Après rapprochement intégral, rouvrir le mois terminé, importer et affecter les pièces puis cliquer sur **Joindre les documents au relevé Dolibarr**. Aucune opération bancaire n’est recréée. Garder le mois ouvert tant que des pièces restent à récupérer. Après clôture définitive, utiliser les documents du relevé natif.
 
 ## Justificatifs
 
@@ -150,7 +161,7 @@ Le résultat expose operations (date, label, amountCents signé, page, source), 
 
 ## Choix des justificatifs
 
-Les propositions par montant et les pistes par date restent à vérifier. Pour une pièce sans montant, le lecteur cherche une date AAAAMMJJ, AAAA-MM-JJ ou AAAA_MM_JJ dans son nom et la compare au jour de l’opération ou à la date d’achat par carte. Le module présélectionne la meilleure suggestion unique par montant et date, puis montant, puis date seule si le montant est illisible. À égalité, la ligne reste à examiner. En l’absence d’indice, la pièce est marquée manquante. Les choix enregistrés restent prioritaires. Choisir une pièce par ligne, laisser à examiner ou signaler une pièce manquante ou non requise. Une pièce utilisée sur plusieurs lignes est signalée dès la sélection. Le brouillon est persistant. Il ne joint pas les fichiers aux écritures et ne modifie aucun compte.
+Les propositions par montant et les pistes par date restent à vérifier. Pour une pièce sans montant, le lecteur cherche une date AAAAMMJJ, AAAA-MM-JJ ou AAAA_MM_JJ dans son nom et la compare au jour de l’opération ou à la date d’achat par carte. Le module présélectionne la meilleure suggestion unique par montant et date, puis montant, puis date seule si le montant est illisible. À égalité, la ligne reste à examiner. En l’absence d’indice, la pièce est marquée manquante. Les choix enregistrés restent prioritaires. Choisir une pièce principale par ligne, laisser à examiner ou signaler une pièce manquante ou non requise. Une pièce utilisée sur plusieurs lignes est signalée dès la sélection. Le brouillon est persistant. Il ne joint pas les fichiers aux écritures et ne modifie aucun compte.
 
 ## Libellés proposés dans la préparation du mois
 

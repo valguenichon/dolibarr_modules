@@ -1,5 +1,12 @@
 # Historique de Rapproassist
 
+## 0.23.0
+
+- Plusieurs justificatifs par ligne, partage entre opérations et aperçu des PDF et images.
+- Liste des pièces manquantes par mois et ajout aux relevés terminés avant clôture.
+- Simulation et transfert des pièces distinctes avec vérification des copies.
+- Conservation de la reconnaissance de la version 0.22.1.
+
 ## 0.22.1
 
 - Aperçu et récupération des écritures rapprochées des douze derniers mois du compte, sans doublons ni modification des écritures ou des règles privées.

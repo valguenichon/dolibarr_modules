@@ -76,15 +76,20 @@ function raSimulate($s,$plan,$bank,$categories,$modes,$dir,$account,$targets,$lo
         elseif($choice==='exempt'){ $piece='Non requise'; $exempt++; }
         elseif($choice===''){ $piece='À examiner'; $pending++; }
         else{
-            $j=(int)substr($choice,3);
-            $piece=$s['docs'][$j][0];
-            $hash=$s['files'][$j]['hash']??'';
-            if(!isset($docs[$choice])){
-                $path=$dir.'/'.$hash.'.bin';
-                $ok=preg_match('/^[a-f0-9]{64}$/D',$hash)&&is_file($path)&&is_readable($path)&&@hash_file('sha256',$path)===$hash;
-                $docs[$choice]=['name'=>$piece,'ok'=>$ok,'rows'=>[]];
+            $names=[];
+            foreach(array_merge([$choice],$s['additional'][$i]??[]) as $choice){
+                $j=(int)substr($choice,3);
+                $piece=$s['docs'][$j][0];
+                $names[]=$piece;
+                $hash=$s['files'][$j]['hash']??'';
+                if(!isset($docs[$choice])){
+                    $path=$dir.'/'.$hash.'.bin';
+                    $ok=preg_match('/^[a-f0-9]{64}$/D',$hash)&&is_file($path)&&is_readable($path)&&@hash_file('sha256',$path)===$hash;
+                    $docs[$choice]=['name'=>$piece,'ok'=>$ok,'rows'=>[]];
+                }
+                $docs[$choice]['rows'][]=$i+1;
             }
-            $docs[$choice]['rows'][]=$i+1;
+            $piece=implode(' · ',$names);
         }
         $lines[]=['date'=>date('d/m/Y',strtotime($op['date'])),'amount'=>raMoney($op['amount']),'label'=>$label,
             'mode'=>$mode.($check!==''?' · n° '.$check:''),'category'=>$cat?$categories[$cat]:'','action'=>$description,

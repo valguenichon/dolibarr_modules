@@ -34,7 +34,8 @@ $simulate=isset($_POST['simulate']);
 $confirmBank=isset($_POST['confirmBank']);
 $restorePdf=isset($_POST['restorePdf']);
 $candidateRequest=isset($_GET['candidatePdf'])&&$_SERVER['REQUEST_METHOD']==='GET';
-$jsonRequest=$candidateRequest||$autosave||$simulate||$confirmBank||$restorePdf;
+$previewRequest=isset($_GET['receipt'])&&$_SERVER['REQUEST_METHOD']==='GET';
+$jsonRequest=$previewRequest||$candidateRequest||$autosave||$simulate||$confirmBank||$restorePdf;
 if($jsonRequest){
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
@@ -42,8 +43,8 @@ if($jsonRequest){
 try {
     foreach(raQuery("SELECT rowid, label FROM ".$prefix."bank_account WHERE entity=".(int)$conf->entity." AND clos=0 AND currency_code='EUR' AND courant<>2 ORDER BY rowid") as $a) $accounts[$a->rowid]=$a->label;
     if(!$jsonRequest){
-    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0213c">';
-    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.22.1</div><h2 class="ra-title">Rapprochement mensuel</h2>';
+    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0230multi">';
+    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.23.0</div><h2 class="ra-title">Rapprochement mensuel</h2>';
     }
     $dir=raStorage();
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'&&!$_POST) throw new RuntimeException('Envoi vide ou trop volumineux. Créez le relevé seul puis ajoutez les pièces en petits lots.');
@@ -56,6 +57,12 @@ try {
     $active=$_POST['draft']??$_GET['draft']??'';
     $s=$active!==''?raLoad($dir,$active):null;
     if($s&&!isset($accounts[$s['id']])) throw new RuntimeException('Compte indisponible.');
+    if($previewRequest){
+        $j=$_GET['receipt'];
+        if(!$s||!is_string($j)||!preg_match('/^(0|[1-9]\d{0,2})$/D',$j)||empty($s['nonce'])||
+            !hash_equals($s['nonce'],$_SERVER['HTTP_X_RA_DRAFT']??''))throw new RuntimeException('Aperçu indisponible.');
+        raPreviewReceipt($dir,$s,(int)$j);
+    }
     if(isset($_POST['closeMonth'])){
         $clean=raCloseMonth($dir,$s,$_POST);
         echo '<p class="ok" role="status">Relevé '.raH(raName($s)).' clos dans Rapproassist. Écritures et documents conservés dans Dolibarr.</p>';
@@ -182,8 +189,7 @@ try {
         if($publish&&trim($_POST['statementNo']??'')!==raName($s)) throw new RuntimeException('Enregistrez le nouveau nom et vérifiez le relevé avant de joindre les pièces.');
         if($append||$publish||isset($_POST['saveDraft'])){
             if($finished){
-                $s['choices']=raReview($s,$_POST);
-                $s['explicitChoices']=true;
+                raApplyReceipts($s,$_POST);
             }else $s=raSaveReview($s,$plan,$_POST,$modes,$categories);
             if($autosave){
                 $s['nonce']=bin2hex(random_bytes(16));
@@ -264,6 +270,11 @@ try {
             if(!$db->rollback()){ $committing=true; break; }
         }while($depth>1&&(int)$db->transaction_opened<$depth&&$db->transaction_opened>0);
     }
+    if($previewRequest){
+        http_response_code(404);
+        echo json_encode(['error'=>'Pièce indisponible.']);
+        return;
+    }
     if($jsonRequest){
         $message=$e instanceof RuntimeException?$e->getMessage():'Opération interrompue, vérifiez le compte.';
         if($locked&&!$committing) $message='Lot annulé. '.$message;
@@ -315,5 +326,5 @@ function raImportForm($accounts,$s){
         '.($append?raAnalyzedFiles($s):'').'<ul id="raFileList"></ul></section></div>
         <input type="hidden" name="pdfdata"><input type="hidden" name="analyse" value="1">
         <input type="hidden" name="docdata"><div class="ra-bottom"><small>Le relevé PDF original, les justificatifs et les données extraites sont conservés dans Dolibarr.</small><button type="submit" aria-describedby="raWhy" class="button" disabled>'.($append?'Analyser les nouvelles pièces':'Créer et analyser').'</button></div><div id="raWhy" role="status"></div><output></output>
-        </form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/read.js',1)).'?v=0213"></script>';
+        </form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/read.js',1)).'?v=0230multi"></script>';
 }
