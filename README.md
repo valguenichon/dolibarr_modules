@@ -1,5 +1,7 @@
 # Modules Dolibarr
 
+> **Tout le code propre à ces modules a été généré par ChatGPT (OpenAI).** Les bibliothèques tierces intégrées restent créditées à leurs auteurs respectifs.
+
 Modules de l’association Press Start Retro Gaming pour **Dolibarr 22.0.2 sur DoliAsso**. Chaque module peut être installé séparément.
 
 | Documentation | Fonction | Téléchargement |
