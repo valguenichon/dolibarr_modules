@@ -217,7 +217,7 @@ for(const form of document.querySelectorAll('#raMenu, #raDraftActions form, #raC
   else indicator.scrollIntoView({block:'center'})
  },true)
 }
-for(const link of document.querySelectorAll('#raMenu a,.ra-missing a'))link.addEventListener('click',async event=>{
+document.querySelector('#raMenu a')?.addEventListener('click',async event=>{
  if(!dirty&&!saving)return
  event.preventDefault()
  const href=event.currentTarget.href
@@ -231,7 +231,6 @@ review.addEventListener('keydown',event=>{
  }
 })
 // Reload the stored month instead of resubmitting the original file upload.
-if(/^#ra-line-\d+$/.test(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
 const monthUrl=new URL(location.href)
 if(monthUrl.searchParams.get('draft')!==review.elements.draft.value){
  monthUrl.searchParams.set('draft',review.elements.draft.value)

@@ -40,7 +40,7 @@ Cette version reprend le moteur de reconnaissance de la 0.22.1. Si une version e
 - **Voir** ouvre un PDF ou une image. Le téléchargement reste possible si le navigateur ne dispose pas d’une visionneuse PDF. Pour ajouter un fichier absent de la liste, utiliser la zone de dépôt habituelle.
 - Un même justificatif peut servir sur plusieurs lignes. Les numéros de ligne apparaissent dans la fenêtre et dans la simulation. Une seule copie par fichier est jointe au relevé.
 - **Retirer** supprime le lien sur cette ligne. Si la pièce principale est retirée, la suivante devient principale. Pour déplacer une pièce, la retirer puis la sélectionner sur la ligne voulue. Les documents déjà joints dans Dolibarr sont conservés.
-- **Pièces manquantes** regroupe les lignes marquées manquantes dans les relevés en attente et terminés de cet utilisateur et de cette entité, pour les comptes accessibles. Ouvrir un mois puis une ligne. Le récapitulatif est recalculé au chargement de la page.
+- Dans chaque relevé, utiliser le filtre **Pièce manquante** du tableau pour retrouver les opérations à compléter.
 - Après rapprochement intégral, rouvrir le mois terminé, importer et affecter les pièces puis cliquer sur **Joindre les documents au relevé Dolibarr**. Aucune opération bancaire n’est recréée. Garder le mois ouvert tant que des pièces restent à récupérer. Après clôture définitive, utiliser les documents du relevé natif.
 
 ## Justificatifs

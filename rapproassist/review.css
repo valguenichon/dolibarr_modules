@@ -207,7 +207,6 @@ h2.ra-title{font-family:Arial,sans-serif}
 #raChoices .ra-doc-tools button,.ra-receipts button{cursor:pointer;background:#eff8f7;color:#08655e;border:1px solid #c6dfdc;border-radius:6px;padding:4px 9px;font:inherit;font-size:13px}
 #raChoices .ra-doc-tools button:hover,.ra-receipts button:hover{background:#d8f0ed}
 #raChoices .ra-doc-tools button[hidden]{display:none}
-#raChoices tr:target td{background:#def4f0;scroll-margin-top:100px}
 .ra-receipts{width:min(650px,89vw);max-height:88vh;overflow:auto;padding:20px;border:0;border-radius:12px;color:#19384a;font:15px/1.5 Arial,sans-serif;box-shadow:0 10px 40px #102e4233}
 .ra-receipts::backdrop{background:#102e4280}
 .ra-receipts .ra-dialog-head,.ra-receipts .ra-file-row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #dfebed;overflow-wrap:anywhere}
@@ -216,8 +215,3 @@ h2.ra-title{font-family:Arial,sans-serif}
 .ra-receipts small{display:block;color:#546879;margin-top:6px}
 .ra-receipts:has(iframe),.ra-receipts:has(img){width:min(1000px,90vw)}
 .ra-receipts iframe,.ra-receipts img{display:block;object-fit:contain;width:100%;height:68vh;border:0;margin:6px 0}
-.ra-missing{margin:8px 0 16px;color:#19384a;font:14px/1.5 Arial,sans-serif}
-.ra-missing summary{cursor:pointer;color:#08655e;font-weight:600}
-.ra-missing details{padding:6px 0 6px 18px}
-.ra-missing a{display:flex;justify-content:space-between;gap:16px;padding:6px;border-bottom:1px solid #dfebed}
-.ra-missing a strong{white-space:nowrap}

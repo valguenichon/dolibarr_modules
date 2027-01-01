@@ -46,7 +46,7 @@ function raShowFinished($s,$name,$matches,$modes){
         $found=array_values(array_filter($matches[$i],fn($b)=>$b->rappro&&(string)$b->num_releve===$num));
         $line=count($found)===1?$found[0]:null;
         $choice=$s['choices'][$i]??'';
-        echo '<tr id="ra-line-'.($i+1).'" data-entry><td>'.date('d/m/Y',strtotime($date)).'</td><td class="ra-money">'.raMoney($amount).'</td><td>'.raH($line->label??$label).'</td><td>'.raH($line?($modes[$line->fk_type]??$line->fk_type):'—').'<small>'.raH(implode(', ',$s['knownCats'][$i]??[])).'</small></td><td>';
+        echo '<tr data-entry><td>'.date('d/m/Y',strtotime($date)).'</td><td class="ra-money">'.raMoney($amount).'</td><td>'.raH($line->label??$label).'</td><td>'.raH($line?($modes[$line->fk_type]??$line->fk_type):'—').'<small>'.raH(implode(', ',$s['knownCats'][$i]??[])).'</small></td><td>';
         echo '<select data-ra-piece data-initial="'.raH($choice).'" name="piece['.$i.']" aria-label="Pièce ligne '.($i+1).'">';
         $options=[''=>'À examiner','missing'=>'Pièce manquante','exempt'=>'Non requise'];
         foreach($s['docs'] as $j=>$doc) $options['doc'.$j]=$doc[0];
@@ -58,5 +58,5 @@ function raShowFinished($s,$name,$matches,$modes){
         echo '<button class="button" type="submit" name="publish" value="1"'.($pending?'':' hidden').'>Joindre les documents au relevé Dolibarr</button>
         <button class="button" type="submit" name="closeMonth" value="1"'.($pending?' disabled':'').'>Clore le relevé</button>';
     }
-    echo '</div></form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0230multi"></script>';
+    echo '</div></form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0230b"></script>';
 }

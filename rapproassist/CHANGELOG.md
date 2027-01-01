@@ -3,7 +3,7 @@
 ## 0.23.0
 
 - Plusieurs justificatifs par ligne, partage entre opérations et aperçu des PDF et images.
-- Liste des pièces manquantes par mois et ajout aux relevés terminés avant clôture.
+- Ajout de justificatifs aux relevés terminés avant clôture. Le filtre du tableau reste disponible pour retrouver les pièces manquantes.
 - Simulation et transfert des pièces distinctes avec vérification des copies.
 - Conservation de la reconnaissance de la version 0.22.1.
 

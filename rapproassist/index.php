@@ -43,7 +43,7 @@ if($jsonRequest){
 try {
     foreach(raQuery("SELECT rowid, label FROM ".$prefix."bank_account WHERE entity=".(int)$conf->entity." AND clos=0 AND currency_code='EUR' AND courant<>2 ORDER BY rowid") as $a) $accounts[$a->rowid]=$a->label;
     if(!$jsonRequest){
-    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0230multi">';
+    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0230b">';
     echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.23.0</div><h2 class="ra-title">Rapprochement mensuel</h2>';
     }
     $dir=raStorage();
