@@ -1,5 +1,24 @@
 # Historique de Rapproassist
 
+## 0.24.2
+
+- Libellés au-dessus des montants et bouton d’alerte orange à droite du solde.
+
+## 0.24.1
+
+- Détail des contrôles dans une fenêtre accessible depuis l’icône à droite du montant. Les écarts restent non bloquants après confirmation.
+
+## 0.24.0
+
+- Comparaison entre les PDF mensuels et les soldes des relevés Dolibarr, avec conservation du solde final à la clôture.
+- Indicateur dans la carte de solde, détection des mois absents, écritures en attente, doublons possibles et différences de dates.
+- Confirmation distincte des écarts chiffrés dans la simulation et contrôle côté serveur avant toute écriture.
+
+## 0.23.1
+
+- Aperçu individuel des pièces et du PDF bancaire depuis la liste des fichiers du relevé.
+- Gestion des affectations multiples depuis la liste déroulante du tableau, sans bouton supplémentaire.
+
 ## 0.23.0
 
 - Plusieurs justificatifs par ligne, partage entre opérations et aperçu des PDF et images.

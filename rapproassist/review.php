@@ -32,10 +32,11 @@ function raDefaultPiece($hints){
 }
 function raAnalyzedFiles($s){
     $name=$s['statementFile']??('Relevé '.raName($s));
-    $html='<ul id="raAnalyzed"><li><span>'.raH($name).'</span><small>Local</small><i>'.(!empty($s['statementHash'])?'PDF original':(!empty($s['summary'])?'Relevé attendu':'Relevé')).'</i></li>';
+    $original=!empty($s['statementHash'])?'<button type="button" data-preview="statement" aria-label="Voir le relevé original">Voir</button>':'';
+    $html='<ul id="raAnalyzed"><li><span>'.raH($name).'</span><small>Local</small><i>'.(!empty($s['statementHash'])?'PDF original':(!empty($s['summary'])?'Relevé attendu':'Relevé')).'</i>'.$original.'</li>';
     foreach($s['docs'] as $j=>$doc){
         $origin=$s['files'][$j]['origin']??'Local';
-        $html.='<li><span>'.raH($doc[0]).'<small data-doc="doc'.$j.'"></small></span><small>'.raH($origin==='Drive'?'Google Drive':$origin).' · '.raH($doc[2]??'').'</small><i>Analysé</i></li>';
+        $html.='<li><span>'.raH($doc[0]).'<small data-doc="doc'.$j.'"></small></span><small>'.raH($origin==='Drive'?'Google Drive':$origin).' · '.raH($doc[2]??'').'</small><i>Analysé</i><button type="button" data-preview="doc'.$j.'" aria-label="Voir '.raH($doc[0]).'">Voir</button></li>';
     }
     $html.='</ul>';
     if(!empty($s['summary'])&&empty($s['statementHash'])){
@@ -65,7 +66,11 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
     echo '<span>'.($found?$found.' opération(s) avec correspondance possible':'Aucune correspondance').' à ± 7 jours</span></div>';
     echo '<div class="ra-summary">';
     $stats=$pdf?array_combine(['Solde initial','Débits','Crédits','Solde final'],$s['summary']):['Variation'=>array_sum(array_column($plan,'amount'))];
-    foreach($stats as $title=>$value) echo '<div>'.$title.'<strong>'.raMoney($value).'</strong></div>';
+    foreach($stats as $title=>$value){
+        echo '<div><span class="ra-stat-label">'.$title.'</span><strong class="ra-price">'.raMoney($value).'</strong>';
+        if($title===array_key_first($stats))raBalanceBadge($s['continuity']??null);
+        echo '</div>';
+    }
     echo '<div>Écritures du mois<strong>'.$current.' dans Dolibarr</strong></div></div>';
     $warning=trim(str_replace(['Total des crédits de 0,00 € déduit des soldes et du total opposé.', 'Total des débits de 0,00 € déduit des soldes et du total opposé.'],'',$s['warning']??''));
     if($warning!=='') echo '<p class="warning">'.raH($warning).'</p>';
@@ -186,5 +191,5 @@ function raShowReview($s,$plan,$modes,$name,$number,$bank,$matches,$uses,$catego
     if(!$found) echo '<div class="ra-month-actions" role="group" aria-label="Décision pour tout le mois"><span>Décision pour tout le mois</span> <button type="button" data-all="create">Créer</button> <button type="button" data-all="both">Créer et rapprocher</button> <button type="button" data-all="">Effacer les décisions</button> <small>Brouillon uniquement</small></div>';
     echo '<button type="button" id="raPreview" title="Tout le mois · Vérifier avant de confirmer">Simuler la validation bancaire</button></div>';
     echo '<small class="ra-simulation-note">La simulation est sans effet bancaire. Seule la confirmation finale modifie le compte. Chaque ligne doit avoir une catégorie avant toute validation bancaire.</small>';
-    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0230b"></script>';
+    echo '</form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0242"></script>';
 }

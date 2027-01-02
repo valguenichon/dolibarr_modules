@@ -39,7 +39,8 @@ function raAdditionalInput($s){
 }
 function raPreviewReceipt($dir,$s,$j){
     global $conf;
-    $file=$s['files'][$j]??null;
+    $original=$j==='statement';
+    $file=$original?['hash'=>$s['statementHash']??'','ext'=>'pdf']:($s['files'][$j]??null);
     $hash=$file['hash']??'';
     $types=['pdf'=>'application/pdf','jpg'=>'image/jpeg','png'=>'image/png'];
     $mime=$types[$file['ext']??'']??null;
@@ -50,7 +51,7 @@ function raPreviewReceipt($dir,$s,$j){
         if(empty($conf->bank->dir_output)||!preg_match('~^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,29}$~D',$num)||!raFinished($s))throw new RuntimeException('Pièce indisponible.');
         require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
         $out=$conf->bank->dir_output.'/'.(int)$s['id'].'/statement/'.dol_sanitizeFileName($num);
-        $path=raDocumentPath($out,$s,$j);
+        $path=$original?raOriginalTarget($out,$s):raDocumentPath($out,$s,$j);
     }
     if(is_link($path)||!is_file($path)||filesize($path)>25000000||@hash_file('sha256',$path)!==$hash||
         (new finfo(FILEINFO_MIME_TYPE))->file($path)!==$mime)throw new RuntimeException('Pièce indisponible ou altérée.');

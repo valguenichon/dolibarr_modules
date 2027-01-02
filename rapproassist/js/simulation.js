@@ -43,9 +43,17 @@ export async function preview(form,entries,filter,search,refresh){
   node(body,'h3',p.account+' · '+p.month+' · Relevé '+(p.number||'à nommer'))
   node(body,'p','Aucune écriture créée ou rapprochée. Aucun fichier copié.')
   const blocked=p.issues.length||p.invalid
-  const box=node(body,'div','',blocked?'ra-warn':'ra-good')
-  node(box,'strong',blocked?'Validation bloquée'+(p.invalid?' · '+p.invalid+(p.invalid===1?' ligne à corriger':' lignes à corriger'):''):'Contrôles bancaires de la simulation réussis')
+  const box=node(body,'div','',blocked||p.continuity?.ack?'ra-warn':'ra-good')
+  node(box,'strong',blocked?'Validation bloquée'+(p.invalid?' · '+p.invalid+(p.invalid===1?' ligne à corriger':' lignes à corriger'):''):p.continuity?.ack?'Le rapprochement de ce mois reste possible après confirmation de l’écart.':'Contrôles bloquants de la simulation réussis')
   for(const reason of p.issues)node(box,'div',reason)
+  if(p.continuity){
+   const report=node(body,'details','','ra-balance')
+   report.dataset.state=p.continuity.state
+   report.open=p.continuity.ack
+   node(report,'summary',p.continuity.title)
+   const list=node(report,'ul')
+   for(const line of p.continuity.lines)node(list,'li',line)
+  }
   const stats=node(body,'div','','ra-stats')
   for(const [caption,value] of [['Créations prévues',p.create],['Rapprochements prévus',p.match],['Déjà rapprochées',p.done],['Variation liée aux créations',p.delta]]){
    const item=node(stats,'div',caption)
@@ -111,6 +119,14 @@ export async function preview(form,entries,filter,search,refresh){
 function confirmation(modal,body,p,data,token){
  const panel=node(body,'div','','ra-confirm')
  node(panel,'strong','Validation réelle dans Dolibarr')
+ let gap
+ if(p.continuity?.ack){
+  const warning=node(panel,'label','','ra-gap-confirm')
+  gap=node(warning,'input')
+  gap.type='checkbox'
+  gap.autocomplete='off'
+  warning.append(' J’ai vérifié les écarts de solde signalés et je souhaite poursuivre sans correction automatique.')
+ }
  const choice=node(panel,'label')
  const check=node(choice,'input')
  check.type='checkbox'
@@ -125,7 +141,8 @@ function confirmation(modal,body,p,data,token){
  if(p.missing||p.pending)node(panel,'small','Certaines pièces manquent ou restent à examiner. Elles ne seront pas jointes.')
  let sent=false
  const send=action(panel,'Valider définitivement en banque',async()=>{
-  if(sent||!check.checked)return
+  if(sent||!check.checked||(gap&&!gap.checked))return
+  if(gap)data.set('acceptGap','yes')
   sent=true
   modal.oncancel=e=>e.preventDefault()
   const close=modal.querySelector('header button')
@@ -168,5 +185,7 @@ function confirmation(modal,body,p,data,token){
   action(body,'Ouvrir le relevé actualisé',reopen)
  })
  send.disabled=true
- check.onchange=()=>{send.disabled=!check.checked}
+ const ready=()=>{send.disabled=!check.checked||!!(gap&&!gap.checked)}
+ check.onchange=ready
+ if(gap)gap.onchange=ready
 }

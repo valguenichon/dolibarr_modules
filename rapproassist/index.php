@@ -7,6 +7,7 @@ require_once __DIR__.'/review.php';
 require_once __DIR__.'/history.php';
 require_once __DIR__.'/pending.php';
 require_once __DIR__.'/finished.php';
+require_once __DIR__.'/continuity.php';
 require_once DOL_DOCUMENT_ROOT.'/categories/class/categorie.class.php';
 if(!isModEnabled('rapproassist')||!isModEnabled('banque')||!$user->admin||$user->socid||!$user->hasRight('banque','lire')) accessforbidden();
 require_once __DIR__.'/connector.php';
@@ -43,8 +44,8 @@ if($jsonRequest){
 try {
     foreach(raQuery("SELECT rowid, label FROM ".$prefix."bank_account WHERE entity=".(int)$conf->entity." AND clos=0 AND currency_code='EUR' AND courant<>2 ORDER BY rowid") as $a) $accounts[$a->rowid]=$a->label;
     if(!$jsonRequest){
-    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0230b">';
-    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.23.0</div><h2 class="ra-title">Rapprochement mensuel</h2>';
+    echo '<link rel="stylesheet" href="'.raH(dol_buildpath('/rapproassist/review.css',1)).'?v=0242">';
+    echo '<div class="ra-kicker">Rapproassist &nbsp; / &nbsp; Banque et caisse &nbsp; · &nbsp; 0.24.2</div><h2 class="ra-title">Rapprochement mensuel</h2>';
     }
     $dir=raStorage();
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'&&!$_POST) throw new RuntimeException('Envoi vide ou trop volumineux. Créez le relevé seul puis ajoutez les pièces en petits lots.');
@@ -59,9 +60,9 @@ try {
     if($s&&!isset($accounts[$s['id']])) throw new RuntimeException('Compte indisponible.');
     if($previewRequest){
         $j=$_GET['receipt'];
-        if(!$s||!is_string($j)||!preg_match('/^(0|[1-9]\d{0,2})$/D',$j)||empty($s['nonce'])||
+        if(!$s||!is_string($j)||!preg_match('/^(statement|0|[1-9]\d{0,2})$/D',$j)||empty($s['nonce'])||
             !hash_equals($s['nonce'],$_SERVER['HTTP_X_RA_DRAFT']??''))throw new RuntimeException('Aperçu indisponible.');
-        raPreviewReceipt($dir,$s,(int)$j);
+        raPreviewReceipt($dir,$s,$j==='statement'?$j:(int)$j);
     }
     if(isset($_POST['closeMonth'])){
         $clean=raCloseMonth($dir,$s,$_POST);
@@ -153,7 +154,7 @@ try {
         $start=new DateTimeImmutable($month.'-01');
         $from=$start->modify('-2 months')->format('Y-m-d');
         $until=$start->modify('+1 month +7 days')->format('Y-m-d');
-        $sql="SELECT rowid,dateo,label,amount,rappro,num_releve,fk_type FROM ".$prefix."bank WHERE fk_account=".$id." AND dateo>='$from' AND dateo<'$until' ORDER BY dateo,rowid";
+        $sql="SELECT rowid,dateo,datev,label,amount,rappro,num_releve,fk_type FROM ".$prefix."bank WHERE fk_account=".$id." AND dateo>='$from' AND dateo<'$until' ORDER BY dateo,rowid";
         $modes=[];
         $supported=['CB'=>'Carte','CHQ'=>'Chèque','VIR'=>'Virement','PRE'=>'Prélèvement'];
         foreach(raQuery("SELECT code FROM ".$prefix."c_paiement WHERE active=1 AND entity IN (".getEntity('c_paiement').")".$lock) as $pay){
@@ -169,11 +170,13 @@ try {
             $targets=$_POST['target']??[];
             $bank=raQuery($sql.$lock);
             $result=raSimulate($snapshot,$plan,$bank,$categories,$modes,$dir,$accounts[$id],$targets,$confirmBank);
+            $result['continuity']=raContinuity($dir,$snapshot,$bank);
             if($simulate){
                 $result['ticket']=raTicket($snapshot,$result,$bank,$targets);
                 echo json_encode(['preview'=>$result,'token'=>newToken()],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
                 return;
             }
+            raCheckBalanceConsent($result,$_POST);
             raConfirmPreview($snapshot,$result,$bank,$targets,$_POST['ticket']??'');
             $receipt=raWriteMonth($snapshot,$bank,$targets,$modes,$result);
             if(isset($db->transaction_opened)&&(int)$db->transaction_opened!==1) throw new RuntimeException('Transaction désynchronisée.');
@@ -237,6 +240,7 @@ try {
         raMenu($dir,$accounts,$active);
         raImportForm($accounts,$s);
         $shown=true;
+        $s['continuity']=raContinuity($dir,$s,$bank,$finished);
         if($finished) raShowFinished($s,$accounts[$id],$matches,$modes);
         else {
             $since=$start->modify('-12 months')->format('Y-m-d');

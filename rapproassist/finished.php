@@ -15,6 +15,7 @@ function raCloseMonth($dir,$s,$post){
         !raFinished($s)) throw new RuntimeException('Clôture refusée. Rouvrez le relevé terminé.');
     if(raReview($s,$post)!==($s['choices']??array_fill(0,count($s['rows']),''))||raAdditional($s,$post,$s['choices']??[])!==($s['additional']??[])||raNeedsPublish($s))
         throw new RuntimeException('Enregistrez les choix et joignez les documents sélectionnés avant de clore le relevé.');
+    raKeepBalance($dir,$s);
     return raRemoveWorkFiles($dir,$s);
 }
 
@@ -30,14 +31,15 @@ function raShowFinished($s,$name,$matches,$modes){
     echo '<div class="ra-meta"><h3>'.raH($name.' · '.$s['month'].' · Relevé '.$num).'</h3><a href="'.raH($url).'">Documents du relevé Dolibarr ↗</a></div>';
     if(!empty($s['summary'])){
         echo '<div class="ra-summary">';
-        foreach(['Solde initial du PDF','Débits','Crédits','Solde final du PDF'] as $i=>$text)
-            echo '<div>'.$text.'<strong>'.raMoney($s['summary'][$i]).'</strong></div>';
+        foreach(['Solde initial du PDF','Débits','Crédits','Solde final du PDF'] as $i=>$text){
+            echo '<div><span class="ra-stat-label">'.$text.'</span><strong class="ra-price">'.raMoney($s['summary'][$i]).'</strong>';
+            if(!$i)raBalanceBadge($s['continuity']??null,true);
+            echo '</div>';
+        }
         echo '</div>';
-        // Dolibarr 22, compta/bank/releve.php uses the statement number for its opening balance.
-        $prev=raQuery("SELECT SUM(amount) AS opening FROM ".MAIN_DB_PREFIX."bank WHERE fk_account=".(int)$s['id']." AND num_releve <> '' AND num_releve < '".$db->escape($num)."'");
-        $opening=(int)round(100*($prev[0]->opening??0));
-        $gap=$opening-$s['summary'][0];
-        if($gap) echo '<p class="ra-alert">Écart de solde initial · Dolibarr '.raMoney($opening).' · PDF '.raMoney($s['summary'][0]).' · Écart '.raMoney($gap).'. Vérifiez les relevés précédents et leur numérotation.</p>';
+    }elseif(!empty($s['continuity'])){
+        echo 'Contrôle des soldes';
+        raBalanceBadge($s['continuity'],true);
     }
     echo '<div class="ra-tools"><select aria-label="Filtrer les opérations" id="raFilter"><option value="">Toutes les opérations</option><option value="missing">Pièce manquante</option><option value="pending">À examiner</option><option value="linked">Pièce choisie</option></select>
     <input type="search" id="raSearch" aria-label="Rechercher" placeholder="Libellé, date, montant…"><span id="raCount"></span><span id="raSave" role="status">Relevé terminé</span><button hidden id="raRetry" type="button">Réessayer</button></div>
@@ -58,5 +60,5 @@ function raShowFinished($s,$name,$matches,$modes){
         echo '<button class="button" type="submit" name="publish" value="1"'.($pending?'':' hidden').'>Joindre les documents au relevé Dolibarr</button>
         <button class="button" type="submit" name="closeMonth" value="1"'.($pending?' disabled':'').'>Clore le relevé</button>';
     }
-    echo '</div></form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0230b"></script>';
+    echo '</div></form><script type="module" src="'.raH(dol_buildpath('/rapproassist/js/labels.js',1)).'?v=0242"></script>';
 }

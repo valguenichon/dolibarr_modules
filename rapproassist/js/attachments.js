@@ -41,7 +41,7 @@ export function setupReceipts(form,entries){
   const controller=request=new AbortController()
   try{
    if(!await form.flushDraft()||controller.signal.aborted)throw Error()
-   const response=await fetch('index.php?draft='+encodeURIComponent(input.value)+'&receipt='+id.slice(3),{
+   const response=await fetch('index.php?draft='+encodeURIComponent(input.value)+'&receipt='+(id==='statement'?id:id.slice(3)),{
     headers:{'X-RA-Draft':form.elements.nonce.value},signal:controller.signal,cache:'no-store',redirect:'error'
    })
    const mime=response.headers.get('Content-Type')?.split(';')[0]
@@ -55,6 +55,9 @@ export function setupReceipts(form,entries){
    const link=make('a','Télécharger',dialog)
    link.href=objectUrl;link.download=name
   }catch{if(!controller.signal.aborted)status.textContent='Aperçu indisponible. Vérifiez la sauvegarde et la présence du fichier.'}
+ }
+ for(const trigger of document.querySelectorAll('#raAnalyzed [data-preview]')){
+  trigger.onclick=()=>preview(trigger.dataset.preview,trigger.closest('li').querySelector('span').firstChild.textContent)
  }
  const docs=new Map(Array.from(entries[0]?.piece.options||[]).filter(o=>o.value.startsWith('doc')).map(o=>[o.value,o.text]))
  const ids=i=>[entries[i].piece.value,...(extra[i]||[])].filter(v=>v.startsWith('doc'))
@@ -70,7 +73,9 @@ export function setupReceipts(form,entries){
   const {row,piece}=entries[i]
   const list=ids(i)
   row.querySelector('[data-view]').hidden=!list.length
-  row.querySelector('[data-manage]').textContent=list.length>1?'＋ '+list.length:'＋'
+  const action=piece.querySelector('[data-multiple]')
+  if(action)action.textContent=list.length>1?'Gérer les '+list.length+' pièces…':'Gérer les pièces…'
+  row.querySelector('[data-view]').textContent=list.length>1?'Voir · '+list.length:'Voir'
   const selected=new Set(extra[i]||[])
   for(const opt of piece.options)opt.disabled=selected.has(opt.value)
   hidden.value=JSON.stringify(extra)
@@ -117,9 +122,19 @@ export function setupReceipts(form,entries){
   const bar=make('div',undefined,piece.parentElement)
   bar.className='ra-doc-tools'
   button(bar,'Voir','Prévisualiser la pièce principale',()=>preview(piece.value,docs.get(piece.value))).dataset.view=''
-  button(bar,'＋','Gérer les justificatifs de la ligne '+(i+1),()=>manage(i)).dataset.manage=''
+  if(docs.size>1){
+   const action=new Option('Gérer les pièces…','manage')
+   action.dataset.multiple=''
+   piece.add(action,piece.options[3])
+  }
   let last=piece.value
-  piece.addEventListener('change',()=>{
+  piece.addEventListener('change',event=>{
+   if(piece.value==='manage'){
+    event.stopImmediatePropagation()
+    piece.value=last
+    manage(i)
+    return
+   }
    if(!piece.value.startsWith('doc')&&extra[i]?.length){
     if(!confirm('Retirer toutes les affectations de cette ligne ?'))piece.value=last
     else delete extra[i]

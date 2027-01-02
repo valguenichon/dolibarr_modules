@@ -1,4 +1,4 @@
-import {setupReceipts} from './attachments.js?v=0230multi'
+import {setupReceipts} from './attachments.js?v=0231'
 import {setupCategory} from './categories.js?v=0220'
 document.querySelectorAll('[data-ra-piece]').forEach(select=>{
  select.value=select.dataset.initial
@@ -41,6 +41,28 @@ document.querySelectorAll('[data-ra-piece]').forEach(select=>{
 })
 
 const review=document.querySelector('#raChoices')
+const statementNumber=review.elements.statementNo
+const indicatorBalance=review.querySelector('.ra-balance')
+const balanceButton=review.querySelector('.ra-balance-trigger')
+if(balanceButton&&indicatorBalance){
+ balanceButton.addEventListener('click',()=>indicatorBalance.showModal())
+ indicatorBalance.querySelector('button').addEventListener('click',()=>indicatorBalance.close())
+}
+if(statementNumber&&indicatorBalance&&balanceButton){
+ const initial=statementNumber.value
+ const caption=indicatorBalance.querySelector('h3')
+ const label=caption.textContent
+ const state=indicatorBalance.dataset.state
+ statementNumber.addEventListener('input',()=>{
+  const changed=initial!==statementNumber.value
+  caption.textContent=changed?'Recalcul à la simulation':label
+  indicatorBalance.dataset.state=changed?'check':state
+  balanceButton.dataset.state=indicatorBalance.dataset.state
+  balanceButton.title=caption.textContent+' — Voir le détail des contrôles'
+  balanceButton.setAttribute('aria-label',balanceButton.title)
+  indicatorBalance.querySelectorAll('ul,p').forEach(item=>item.hidden=changed)
+ })
+}
 const finished=review.dataset.finished==='1'
 const publish=review.querySelector('[name=publish]'),closeMonth=review.querySelector('[name=closeMonth]')
 function attachmentState(pending){
@@ -242,7 +264,7 @@ document.querySelector('#raPreview')?.addEventListener('click',async event=>{
  if(document.querySelector('#raSimulation')||document.querySelector('#raImport[aria-busy=true]'))return
  button.disabled=true
  try{
-  const {preview}=await import('./simulation.js?v=0180')
+  const {preview}=await import('./simulation.js?v=0242')
   await preview(review,entries,filter,search,refreshReview)
  }catch{alert('Simulation indisponible. Rechargez le brouillon enregistré.')}
  finally{button.disabled=false}

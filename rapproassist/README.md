@@ -1,14 +1,28 @@
-# Rapproassist 0.23.0
+# Rapproassist 0.24.2
 
 [Historique des versions](CHANGELOG.md)
 
 Rapproassist permet de préparer un rapprochement bancaire mensuel, d’associer les justificatifs aux opérations et de simuler la validation avant toute écriture.
 
+## Cohérence bancaire entre les mois
+
+Cliquer sur l’icône à droite du **solde initial** pour consulter les contrôles. Sur un export sans soldes, il apparaît dans la carte de variation. Le détail est également disponible dans la simulation.
+
+- **Soldes concordants** indique que les soldes comparés concordent. Les décisions de rapprochement restent à vérifier.
+- **À vérifier** signale notamment un historique incomplet, des lignes en attente ou un PDF précédent indisponible. Ce signal n’impose aucune confirmation supplémentaire.
+- **Écart de solde** indique une différence chiffrée qui n’empêche pas le rapprochement du mois affiché. Cocher la case dédiée après vérification, puis confirmer la validation bancaire habituelle. Le serveur recalcule les contrôles. Si le résultat a changé, relancer la simulation. Une incohérence interne du relevé ou un doublon bloquant reste soumis aux contrôles existants.
+
+Le module compare l’ouverture du PDF à la clôture du PDF du mois précédent du même compte, puis au cumul des numéros de relevé antérieurs selon Dolibarr. Il projette la clôture après rapprochement intégral et contrôle le solde réel du relevé terminé. Les écarts sont exprimés en euros, dans le sens PDF moins référence. Aucune écriture de correction n’est créée.
+
+Les douze mois précédents sont examinés à partir du premier mois connu. Les numéros calendaires donnent la période. Pour un numéro libre, la dernière date d’opération sert d’indice. Un mois sans mouvement peut donc apparaître absent. Les pistes de même montant absolu proviennent du mois courant et des deux mois précédents. Une concordance de montant seule ne démontre pas la cause de l’écart.
+
+La clôture conserve uniquement le numéro et le solde final disponible dans un fichier privé par compte et par mois, sous le répertoire de l’utilisateur et de l’entité. Les anciens dossiers déjà clos sans ces données restent comparables à l’historique natif, sans reconstitution artificielle du solde PDF. Un mois précédent encore ouvert peut fournir un solde provisoire.
+
 ## Habitudes de saisie
 
-### Mise à jour depuis la 0.22.1
+### Mise à jour depuis la 0.23.1
 
-Sauvegarder le répertoire de données privé de Rapproassist et la base. Déployer `module_rapproassist-0.23.0.zip` dans Configuration → Modules/Applications, puis rouvrir le module et actualiser la page sans cache. Aucune migration SQL. Les brouillons et associations de la 0.21.3 restent lisibles. Vérifier les premiers résultats en simulation.
+Sauvegarder le répertoire de données privé de Rapproassist et la base. Déployer `module_rapproassist-0.24.2.zip` dans Configuration → Modules/Applications, puis rouvrir le module et actualiser la page sans cache. Aucune migration SQL. Les brouillons et associations de la 0.21.3 restent lisibles. Vérifier les premiers résultats en simulation.
 
 ### Récupérer l’historique
 
@@ -34,10 +48,10 @@ Les rapprochements confirmés enregistrent les associations dans `habits-<compte
 
 ## Gestion des justificatifs
 
-Cette version reprend le moteur de reconnaissance de la 0.22.1. Si une version expérimentale 0.23.x a été installée, sauvegarder les données, remplacer les fichiers du module et actualiser la page sans cache. La version s’identifie par le bouton **＋** dans le tableau.
+Cette version reprend le moteur de reconnaissance de la 0.22.1. Si une version expérimentale 0.23.x a été installée, sauvegarder les données, remplacer les fichiers du module et actualiser la page sans cache.
 
-- Choisir une pièce principale dans la liste habituelle. **＋** ouvre les affectations de la ligne. Choisir une autre pièce déjà importée puis cliquer sur **Ajouter**. La première pièce reste la source du libellé proposé.
-- **Voir** ouvre un PDF ou une image. Le téléchargement reste possible si le navigateur ne dispose pas d’une visionneuse PDF. Pour ajouter un fichier absent de la liste, utiliser la zone de dépôt habituelle.
+- Choisir une pièce principale dans la liste habituelle. Si plusieurs fichiers sont disponibles, **Gérer les pièces…** dans cette liste ouvre les affectations de la ligne. Choisir une autre pièce déjà importée puis cliquer sur **Ajouter**. La première pièce reste la source du libellé proposé.
+- Dans la liste des fichiers du relevé, **Voir** ouvre chaque justificatif PDF ou image, même sans affectation, ainsi que le relevé PDF original lorsqu’il est disponible. Le téléchargement reste possible si le navigateur ne dispose pas d’une visionneuse PDF. Pour ajouter un fichier absent de la liste, utiliser la zone de dépôt habituelle.
 - Un même justificatif peut servir sur plusieurs lignes. Les numéros de ligne apparaissent dans la fenêtre et dans la simulation. Une seule copie par fichier est jointe au relevé.
 - **Retirer** supprime le lien sur cette ligne. Si la pièce principale est retirée, la suivante devient principale. Pour déplacer une pièce, la retirer puis la sélectionner sur la ligne voulue. Les documents déjà joints dans Dolibarr sont conservés.
 - Dans chaque relevé, utiliser le filtre **Pièce manquante** du tableau pour retrouver les opérations à compléter.
