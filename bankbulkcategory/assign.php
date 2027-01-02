@@ -76,13 +76,23 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         $labels = bcb_categories($db);
         $lines = bcb_lines($db, $ids);
         $existing = bcb_links($db, $ids);
-        if (!isset($labels[$categoryid])) $error = 'Cette catégorie bancaire n’existe pas ou n’est pas accessible.';
+        try {
+            $protected = bcb_splits($db,$ids);
+        } catch (Throwable $e) {
+            $protected = false;
+        }
+        if ($protected === false) $error = 'Vérifiez la réactivation de BankBulkCategory.';
+        elseif (!isset($labels[$categoryid])) $error = 'Cette catégorie bancaire n’existe pas ou n’est pas accessible.';
         elseif ($lines === false || count($lines) !== count($ids)) $error = 'Certaines écritures sélectionnées n’existent plus ou ne sont pas accessibles.';
         elseif ($existing === false) $error = 'Impossible de vérifier les catégories déjà présentes.';
         else {
+            $lines = array_diff_key($lines,$protected);
+            $ids = array_keys($lines);
+            if (!$ids) $error = 'Les écritures sélectionnées sont ventilées et protégées. Modifiez-les individuellement.';
             $nonce = bin2hex(random_bytes(16));
             $pending = array('key' => $nonce, 'assignments' => array_fill_keys($ids, $categoryid), 'mode' => $mode, 'before' => $existing, 'back' => $back, 'expires' => time() + 900);
-            $_SESSION['bcb_pending'] = $pending;
+            if (!$error) $error = bcb_review_batch($db,$pending,$labels);
+            if (!$error) $_SESSION['bcb_pending'] = $pending;
         }
     }
 } elseif ($action === 'apply') {
@@ -111,6 +121,8 @@ if ($error !== '') {
     print '<div class="error">'.dol_escape_htmltag($error).'</div>';
     print '<div class="center" style="margin:20px"><a class="butAction" href="'.dol_escape_htmltag($back).'">Retour aux écritures</a></div>';
 } elseif ($pending && $action === 'preview') {
+    print bcb_batch_notice($pending);
+    if ($protected) print '<div class="info">'.count($protected).' écriture(s) ventilée(s) exclue(s) de ce lot.</div>';
     $replace = $mode === 'replace';
     print '<div class="'.($replace ? 'warning' : 'info').'">'.($replace
         ? 'Remplacer toutes les catégories par la seule catégorie choisie. Les autres liens seront supprimés.'
@@ -126,7 +138,7 @@ if ($error !== '') {
         print '<td>'.dol_escape_htmltag($line->accountref).'</td>';
         print '<td class="right">'.price($line->amount).'</td>';
         $after = bcb_result($existing[$id], $categoryid, $mode);
-        print '<td>'.bcb_names($existing[$id], $labels).'</td><td>'.bcb_names($after, $labels).($after === $existing[$id] ? ' (inchangé)' : '').'</td></tr>';
+        print '<td>'.bcb_names($existing[$id], $labels, $pending['missing'][$id]??[]).'</td><td>'.bcb_names($after, $labels).($after === $existing[$id] ? ' (inchangé)' : '').'</td></tr>';
     }
     print '</table></div>';
     print '<div class="center" style="margin-top:20px; display:flex; justify-content:center; gap:15px">';

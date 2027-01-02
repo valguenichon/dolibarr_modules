@@ -33,6 +33,20 @@ class ActionsBankBulkCategory
         require_once __DIR__.'/../categories.lib.php';
         $links = bcb_links($this->db, array($id));
         $posted = GETPOST('custcats', 'array:int');
+        $selected = array_unique(array_filter(array_map('intval',(array)$posted)));
+        sort($selected,SORT_NUMERIC);
+        try {
+            $protected = bcb_splits($this->db,[$id]);
+        } catch (Throwable $e) {
+            $action = '';
+            $this->errors[] = 'Vérifiez la réactivation du module BankBulkCategory.';
+            return -1;
+        }
+        if ($protected && (!$links || $selected !== $links[$id])) {
+            $action = '';
+            $this->errors[] = 'Ventilation protégée. Modifiez les catégories dans la fenêtre de ventilation.';
+            return -1;
+        }
         $empty = !is_array($posted) || !array_filter($posted);
         if ($links === false || ($links[$id] && (!$user->hasRight('categorie', 'lire')
             || ($empty && GETPOSTINT('bcb_clear_categories') !== 1)))) {
@@ -59,6 +73,59 @@ class ActionsBankBulkCategory
                 .'Si la sélection est vide, je confirme le retrait de toutes les catégories</label></td></tr>';
         }
         return 0;
+    }
+
+    private $bankView = '';
+    private $bankCounts = null;
+
+    // Dolibarr 22 builds the native query, pager and running balance in page scope.
+    public function printFieldListWhere($parameters, &$object, &$action, $hookmanager)
+    {
+        global $user, $param, $mode_balance_ok, $sql;
+        $this->resprints = '';
+        $this->bankView = '';
+        $this->bankCounts = null;
+        if (basename($_SERVER['PHP_SELF'] ?? '') !== 'bankentries_list.php'
+            || !isModEnabled('bankbulkcategory') || !isModEnabled('category')
+            || !$user->hasRight('banque', 'modifier') || !$user->hasRight('categorie', 'lire')
+            || in_array($action, ['reconcile','confirm_deleteonreconcile','addline','delete','confirm_delete'], true)) return 0;
+        require_once __DIR__.'/../categories.lib.php';
+        $views = bcb_views();
+        $view = GETPOST('search_bcb', 'alpha');
+        if (GETPOST('button_removefilter','alpha') || GETPOST('button_removefilter_x','alpha')
+            || GETPOST('button_removefilter.x','alpha')) $view = '';
+
+        // Count only the IDs in the unpaginated native search, without repeating its joins.
+        if (isset($sql) && strpos($sql,'SELECT b.rowid,') === 0 && !getDolGlobalInt('MAIN_DISABLE_FULL_SCANLIST')) {
+            $fields = ['COUNT(*) AS n_all'];
+            foreach ($views as $key=>$name) {
+                $fields[] = 'COUNT(CASE WHEN '.bcb_filter($key).' THEN 1 END) AS n_'.$key;
+            }
+            $p = MAIN_DB_PREFIX;
+            $countSql = 'SELECT '.implode(', ', $fields)." FROM {$p}bank b INNER JOIN {$p}bank_account ba ON ba.rowid=b.fk_account"
+                .' WHERE ba.entity IN ('.getEntity('bank_account').') AND b.rowid IN (SELECT bcb_source.rowid FROM ('.$sql.') bcb_source)';
+            $res = $this->db->query($countSql);
+            if ($res) $this->bankCounts = $this->db->fetch_object($res);
+        }
+        if (is_string($view) && isset($views[$view])) {
+            $this->bankView = $view;
+            $this->resprints = ' AND ('.bcb_filter($view).')';
+            $param .= '&search_bcb='.$view;
+            $mode_balance_ok = false;
+        }
+        return 0;
+    }
+
+    private function bankSelector()
+    {
+        $html = '<div class="divsearchfield"><label for="bcb-status">Catégorisation </label>'
+            .'<select class="flat" name="search_bcb" id="bcb-status">';
+        foreach ([''=>'Tous les états'] + bcb_views() as $key=>$label) {
+            $field = 'n_'.($key ?: 'all');
+            $count = isset($this->bankCounts->$field) ? ' ('.(int)$this->bankCounts->$field.')' : '';
+            $html .= '<option value="'.$key.'"'.($this->bankView===$key?' selected':'').'>'.$label.$count.'</option>';
+        }
+        return $html.'</select></div>';
     }
 
     public function printFieldPreListTitle($parameters, &$object, &$action, $hookmanager)
@@ -90,11 +157,12 @@ class ActionsBankBulkCategory
             $opts = '<option value="">Aucune catégorie bancaire disponible</option>';
         }
 
+        require_once __DIR__.'/../categories.lib.php';
         $endpoint = dol_buildpath('/bankbulkcategory/assign.php', 1);
         $js = dol_buildpath('/bankbulkcategory/js/selection.js', 1);
         $left = getDolGlobalString('MAIN_CHECKBOX_LEFT_COLUMN') ? '1' : '0';
 
-        $this->resprints = '<div id="bcb-toolbar" class="divsearchfield"'
+        $this->resprints = $this->bankSelector().'<div id="bcb-toolbar" class="divsearchfield"'
             .' data-endpoint="'.dol_escape_htmltag($endpoint).'"'
             .' data-token="'.dol_escape_htmltag(newToken()).'"'
             .' data-selection-left="'.$left.'" style="width:100%; margin-top:8px; display:none; align-items:center; flex-wrap:wrap; gap:9px;">'
@@ -106,7 +174,7 @@ class ActionsBankBulkCategory
             .'<button type="button" id="bcb-apply" class="button" disabled>Vérifier la sélection</button>'
             .'<span class="opacitymedium" style="font-size:.9em">Vérifiez les catégories avant confirmation.</span>'
             .'</div>'
-            .'<script nonce="'.dol_escape_htmltag(getNonce()).'" src="'.dol_escape_htmltag($js.'?v=040').'"></script>';
+            .'<script nonce="'.dol_escape_htmltag(getNonce()).'" src="'.dol_escape_htmltag($js.'?v=056').'"></script>'.bcb_split_assets();
         return 0;
     }
 }

@@ -19,7 +19,7 @@ class modBankBulkCategory extends DolibarrModules
         $this->name = 'BankBulkCategory';
         $this->description = 'Affectation d\'une catégorie à plusieurs écritures depuis la liste bancaire.';
         $this->descriptionlong = 'Extension de la liste native des écritures et page de catégorisation des écritures sans catégorie ou à catégories multiples.';
-        $this->version = '0.4.1';
+        $this->version = '0.5.6';
         $this->const_name = 'MAIN_MODULE_BANKBULKCATEGORY';
         $this->picto = 'category';
         $this->module_parts = array(
@@ -57,6 +57,11 @@ class modBankBulkCategory extends DolibarrModules
 
     public function init($options = '')
     {
+        require_once __DIR__.'/../../splits.lib.php';
+        if (!bcb_install_splits($this->db)) {
+            $this->error = 'Création ou vérification de la table des ventilations impossible.';
+            return -1;
+        }
         // Dolibarr 22 requires an array of SQL statements as the FIRST argument.
         // Remove obsolete module configuration before re-registering hooks and menus.
         if ($this->_remove(array(), $options) <= 0) {

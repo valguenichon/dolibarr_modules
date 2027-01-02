@@ -6,6 +6,17 @@
     if (!toolbar || toolbar.dataset.initialized === '1') return;
     toolbar.dataset.initialized = '1';
 
+    const status = document.getElementById('bcb-status');
+    if (status && status.form) {
+      status.addEventListener('change', function () {
+        const form = status.form;
+        if (form.elements.page) form.elements.page.value = '0';
+        if (form.elements.pageplusone) form.elements.pageplusone.value = '1';
+        const search = form.querySelector('[name="button_search"]');
+        if (search) search.click();
+        else form.requestSubmit();
+      });
+    }
     const table = document.querySelector('table.tagtable.liste');
     if (!table) return;
     const left = toolbar.dataset.selectionLeft === '1';
@@ -94,7 +105,16 @@
       hidden('token', toolbar.dataset.token);
       hidden('bcbmode', document.getElementById('bcb-mode').value);
       hidden('categoryid', category.value);
-      hidden('returnto', window.location.pathname + window.location.search);
+      const back = new URL(window.location.href);
+      if (status && status.form) {
+        back.search = '';
+        for (const [name, value] of new FormData(status.form)) {
+          if (value && typeof value === 'string' && /^(search_[a-z0-9_]+|bid|id|ref|page|limit|sortfield|sortorder|contextpage)$/i.test(name)) {
+            back.searchParams.set(name, value);
+          }
+        }
+      }
+      hidden('returnto', back.pathname + back.search);
       ids.forEach(function (id) { hidden('ids[]', id); });
       document.body.appendChild(form);
       form.submit();

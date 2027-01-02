@@ -1,5 +1,43 @@
 # Historique de Catégorisation groupée
 
+## 0.5.6 — Liste des écritures
+
+- Filtrage par état de catégorisation dans la liste bancaire et la liste par catégorie, avant pagination.
+- Conservation du critère lors du tri et de la navigation.
+
+## 0.5.5 — Filtres de contrôle
+
+- Ouverture sur « À vérifier » et filtre « Catégories introuvables ».
+- Compteurs par filtre, compte et année, sans doublons ni limite à la page affichée.
+- Protection des ventilations et des catégories hors périmètre dans les listes mixtes.
+
+## 0.5.4 — Remplacement en lot
+
+- Identifier les liens orphelins avant confirmation dans les deux listes et vérifier à nouveau leur absence sous transaction.
+- Signaler les écritures protégées ou modifiées, conserver les ventilations et contrôler le résultat avant validation.
+
+## 0.5.3 — Références de catégorie manquantes
+
+- Distinguer une catégorie inexistante d’une catégorie hors périmètre.
+- Permettre la réparation individuelle après confirmation et contrôle sous transaction.
+
+## 0.5.2 — Ouverture de la ventilation
+
+- Activer chaque bouton lorsque plusieurs lignes affichent la même écriture.
+- Autoriser la consultation seule en cas de catégorie inaccessible, de montant non ventilable ou de choix groupés en attente.
+
+## 0.5.1 — Saisie HT et TVA
+
+- Répartition proportionnelle par taux, correction des arrondis et vérification des totaux côté serveur.
+- Préremplissage des catégories et montants, réouverture des saisies HT et maintien du mode TTC.
+- Réactivation nécessaire pour créer la table de détail.
+
+## 0.5.0 — Ventilation bancaire
+
+- Saisie en centimes, calcul du solde disponible et répartition égale.
+- Contrôles de cohérence, protection des lots et enregistrement transactionnel.
+- Réactivation nécessaire pour créer la table complémentaire.
+
 ## 0.4.1 — Fiche bancaire native
 
 Sur Dolibarr 22.0.2, charge la ligne avant affichage du sélecteur. Si des catégories existent, une sélection vide bloque la modification complète sauf confirmation explicite sur la fiche. Pour tout retirer, vider la sélection et cocher la confirmation. Le rapprochement conserve son fonctionnement natif. Aucun lien déjà supprimé ne peut être reconstitué automatiquement.

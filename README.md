@@ -6,7 +6,7 @@ Modules de l’association Press Start Retro Gaming pour **Dolibarr 22.0.2 sur D
 
 | Documentation | Fonction | Téléchargement |
 | --- | --- | --- |
-| [Catégorisation groupée](bankbulkcategory/) | Ajouter ou remplacer des catégories en lot et repérer les écritures sans catégorie ou à catégories multiples. | [ZIP 0.4.1](https://github.com/valguenichon/dolibarr_modules/releases/download/bankbulkcategory-v0.4.1/module_bankbulkcategory-0.4.1.zip) |
+| [Catégorisation groupée](bankbulkcategory/) | Catégoriser en lot, ventiler les montants HT ou TTC et vérifier les affectations bancaires. | [ZIP 0.5.6](https://github.com/valguenichon/dolibarr_modules/releases/download/bankbulkcategory-v0.5.6/module_bankbulkcategory-0.5.6.zip) |
 | [Statistiques bancaires](statistiquesbancaires/) | Comparer deux années, filtrer les catégories et exporter les résultats en CSV. | [ZIP 0.4.2](https://github.com/valguenichon/dolibarr_modules/releases/download/statistiquesbancaires-v0.4.2/module_statistiquesbancaires-0.4.2.zip) |
 | [DoliDrive Connect](dolidriveconnect/) | Sélectionner des fichiers Google Drive et les importer dans la GED ou un formulaire compatible. | [ZIP 0.9.0](https://github.com/valguenichon/dolibarr_modules/releases/download/dolidriveconnect-v0.9.0/module_dolidriveconnect-0.9.0.zip) |
 | [Rapproassist](rapproassist/) | Rapprocher un relevé mensuel avec ses justificatifs, puis simuler et valider les opérations. | [ZIP 0.24.2](https://github.com/valguenichon/dolibarr_modules/releases/download/rapproassist-v0.24.2/module_rapproassist-0.24.2.zip) |
